@@ -17,6 +17,8 @@ function setupOverlay() {
 
 // Clean up zoom state
 function cleanupZoom() {
+  document.body.style.overflow = ''
+  zoomedImg?.remove()
   overlay = null
   zoomedImg = null
   originalImg = null
@@ -84,10 +86,12 @@ function zoomOut() {
   document.body.style.overflow = ''
 
   // Define cleanup logic
+  let cleaned = false
   const cleanup = () => {
-    if (!zoomedImg) {
+    if (cleaned) {
       return
     }
+    cleaned = true
 
     // Remove zoomed image
     zoomedImg?.remove()
@@ -103,8 +107,16 @@ function zoomOut() {
     originalImg = null
   }
 
-  // Listen for transition end to cleanup
+  // Listen for transition end to cleanup, with fallback for reduced-motion / 0s transitions
   zoomedImg.addEventListener('transitionend', cleanup, { once: true })
+  window.setTimeout(cleanup, 350)
+}
+
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && zoomedImg) {
+    event.preventDefault()
+    zoomOut()
+  }
 }
 
 // Handle click events
@@ -131,5 +143,6 @@ function handleClick(event: MouseEvent) {
 document.addEventListener('astro:page-load', setupOverlay)
 document.addEventListener('astro:before-swap', cleanupZoom)
 document.addEventListener('click', handleClick)
+document.addEventListener('keydown', handleKeydown)
 window.addEventListener('resize', zoomOut)
 </script>

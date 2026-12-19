@@ -87,6 +87,10 @@ export function isSearchPage(path: string) {
   return matchPageType(path, 'search')
 }
 
+export function is404Page(path: string) {
+  return matchPageType(path, '404')
+}
+
 export function isPaginatedListPage(path: string) {
   const pathWithoutBase = base && path.startsWith(base)
     ? path.slice(base.length)
@@ -119,9 +123,9 @@ export function isTaxonomyDetailPage(path: string) {
   return new RegExp(`^(?:${langPrefix})?(?:tags|categories)/.+`).test(normalizedPath)
 }
 
-/** Search, paginated list and single tag / category pages should not be indexed. */
+/** Search, 404, paginated list and single tag / category pages should not be indexed. */
 export function shouldNoindex(path: string) {
-  return isSearchPage(path) || isPaginatedListPage(path) || isTaxonomyDetailPage(path)
+  return isSearchPage(path) || is404Page(path) || isPaginatedListPage(path) || isTaxonomyDetailPage(path)
 }
 
 export function isCategoryPage(path: string) {

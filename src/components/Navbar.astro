@@ -28,36 +28,43 @@ const navItems = [
   {
     href: '/',
     label: currentUI.posts,
+    active: isPostActive,
     className: getNavItemClass(isPostActive),
   },
   {
     href: '/notes/',
     label: currentUI.notes ?? 'Notes',
+    active: isNoteActive,
     className: getNavItemClass(isNoteActive),
   },
   {
     href: '/journals/',
     label: currentUI.journals ?? 'Journal',
+    active: isJournalActive,
     className: getNavItemClass(isJournalActive),
   },
   {
     href: '/categories/',
     label: currentUI.categories ?? 'Categories',
+    active: isCategoryActive,
     className: getNavItemClass(isCategoryActive),
   },
   {
     href: '/tags/',
     label: currentUI.tags,
+    active: isTagActive,
     className: getNavItemClass(isTagActive),
   },
   {
     href: '/timeline/',
     label: currentUI.timeline ?? 'Timeline',
+    active: isTimelineActive,
     className: getNavItemClass(isTimelineActive),
   },
   {
     href: '/about/',
     label: currentUI.about,
+    active: isAboutActive,
     className: getNavItemClass(isAboutActive),
   },
 ]
@@ -81,6 +88,7 @@ const navItems = [
         <a
           href={getLocalizedPath(item.href)}
           class={item.className}
+          aria-current={item.active ? 'page' : undefined}
         >
           {item.label}
         </a>

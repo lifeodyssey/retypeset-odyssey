@@ -5,7 +5,11 @@
  * home, timeline). Drop search, pagination, and tag/category taxonomies —
  * those are crawlable via internal links but waste sitemap budget.
  */
-export function shouldIncludeInSitemap(page: string, moreLocales: readonly string[]): boolean {
+export function shouldIncludeInSitemap(
+  page: string,
+  moreLocales: readonly string[],
+  base: string = '',
+): boolean {
   let path: string
   try {
     path = new URL(page).pathname
@@ -14,9 +18,14 @@ export function shouldIncludeInSitemap(page: string, moreLocales: readonly strin
     path = page
   }
 
+  const normalizedBase = base === '/' ? '' : base.replace(/\/+$/, '')
+  if (normalizedBase && (path === normalizedBase || path.startsWith(`${normalizedBase}/`))) {
+    path = path.slice(normalizedBase.length) || '/'
+  }
+
   path = path.replace(/\/+$/, '') || '/'
 
-  if (/(?:^|\/)search$/.test(path)) {
+  if (/(?:^|\/)(?:search|404)$/.test(path)) {
     return false
   }
 

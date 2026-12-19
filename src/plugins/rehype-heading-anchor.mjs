@@ -18,7 +18,7 @@ export function rehypeHeadingAnchor() {
             href: `#${node.properties.id}`,
             className: ['heading-anchor-link'],
             ariaLabel: headingText
-              ? `Link to ${headingText.replace(/["']/g, char => char === '"' ? '&quot;' : '&#39;')}`
+              ? `Link to ${headingText}`
               : undefined,
           },
           children: [{

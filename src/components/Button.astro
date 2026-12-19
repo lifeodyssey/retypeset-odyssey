@@ -6,21 +6,21 @@ import LangZhIcon from '@/assets/icons/lang-zh.svg'
 import SearchIcon from '@/assets/icons/search-icon.svg'
 import ThemeToggleIcon from '@/assets/icons/theme-toggle.svg'
 import { allLocales, moreLocales, themeConfig } from '@/config'
+import { getLangFromPath } from '@/i18n/lang'
 import { getNextGlobalLangPath, getNextSupportedLangPath } from '@/i18n/path'
-import { getPageInfo } from '@/utils/page'
 
 interface Props {
   supportedLangs: Language[]
 }
 
 const {
+  mode: defaultMode,
   light: { background: lightMode },
   dark: { background: darkMode },
 } = themeConfig.color
 
 const { supportedLangs } = Astro.props
 const currentPath = Astro.url.pathname
-const { currentLang } = getPageInfo(currentPath)
 
 const effectiveLangs = supportedLangs.length > 0 ? supportedLangs : allLocales
 const showLanguageSwitcher = moreLocales.length > 0 && effectiveLangs.length > 1
@@ -29,15 +29,15 @@ const showLanguageSwitcher = moreLocales.length > 0 && effectiveLangs.length > 1
 const nextUrl = supportedLangs.length > 1
   ? getNextSupportedLangPath(currentPath, supportedLangs)
   : getNextGlobalLangPath(currentPath)
+const nextLang = getLangFromPath(nextUrl)
 
-// Determine which icon to show based on current language
-// Show the icon of the NEXT language user will switch to
-const langIconMap: Record<string, typeof LangEnIcon> = {
-  'zh': LangEnIcon,    // zh → en, show "A"
-  'en': LangJaIcon,    // en → ja, show "あ"
-  'ja': LangZhIcon,    // ja → zh, show "汉"
+// Show the icon of the NEXT language the user will actually switch to
+const nextLangIconMap: Record<string, typeof LangEnIcon> = {
+  zh: LangZhIcon, // -> zh, show "汉"
+  en: LangEnIcon, // -> en, show "A"
+  ja: LangJaIcon, // -> ja, show "あ"
 }
-const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
+const NextLangIcon = nextLangIconMap[nextLang] || LangEnIcon
 ---
 
 <div
@@ -65,8 +65,11 @@ const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
   <!-- Search Button -->
   <button
     id="search-button"
-    class="relative aspect-square w-4 c-secondary active:scale-90 hover:c-primary before:(absolute -inset-3.5 content-empty)"
+    type="button"
+    class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
     aria-label="Search"
+    aria-haspopup="dialog"
+    aria-controls="search-modal"
   >
     <SearchIcon aria-hidden="true" fill="currentColor" />
   </button>
@@ -76,10 +79,10 @@ const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
     <a
       id="language-switcher"
       href={nextUrl}
-      class="relative aspect-square w-4 c-secondary active:scale-90 hover:c-primary before:(absolute -inset-3.5 content-empty)"
+      class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
       aria-label="Switch website language"
     >
-      <CurrentLangIcon
+      <NextLangIcon
         aria-hidden="true"
         fill="currentColor"
       />
@@ -89,10 +92,14 @@ const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
   <!-- Theme Toggle -->
   <button
     id="theme-toggle-button"
-    class="relative aspect-square w-4 c-secondary active:scale-90 hover:c-primary before:(absolute -inset-3.5 content-empty)"
+    type="button"
+    data-theme-toggle
+    class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
+    data-default-mode={defaultMode}
     data-light-mode={lightMode}
     data-dark-mode={darkMode}
     aria-label="Switch light/dark theme"
+    aria-pressed="false"
   >
     <ThemeToggleIcon
       aria-hidden="true"
@@ -103,8 +110,16 @@ const CurrentLangIcon = langIconMap[currentLang] || LangEnIcon
 
 <!-- Theme Toggle Script >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
 <script>
+// Sync aria-pressed state with current theme
+function syncThemeButtonState() {
+  const themeButton = document.getElementById('theme-toggle-button')
+  if (themeButton) {
+    themeButton.setAttribute('aria-pressed', String(document.documentElement.classList.contains('dark')))
+  }
+}
+
 // Apply theme changes
-function applyTheme(isDark: boolean) {
+function applyTheme(isDark: boolean, persist = true) {
   document.documentElement.classList.toggle('dark', isDark)
 
   // Update meta theme-color tag
@@ -117,14 +132,17 @@ function applyTheme(isDark: boolean) {
     metaThemeColor.setAttribute('content', isDark ? darkMode : lightMode)
   }
 
-  localStorage.setItem('theme', isDark ? 'dark' : 'light')
+  if (persist) {
+    localStorage.setItem('theme', isDark ? 'dark' : 'light')
+  }
+  syncThemeButtonState()
   document.dispatchEvent(new Event('theme-changed'))
 }
 
 // Toggle theme mode
 function toggleTheme() {
   const isDark = !document.documentElement.classList.contains('dark')
-  applyTheme(isDark)
+  applyTheme(isDark, true)
 }
 
 // Handle theme toggle click events
@@ -157,12 +175,17 @@ function handleThemeToggle(e: MouseEvent) {
   })
 }
 
-// Listen to system theme changes in real time
+// Listen to system theme changes only when mode is 'auto' and user has no explicit override
 function handleSystemChange(event: MediaQueryListEvent) {
-  const isDark = event.matches
-  applyTheme(isDark)
+  const themeButton = document.getElementById('theme-toggle-button')
+  if (themeButton?.dataset.defaultMode !== 'auto' || localStorage.getItem('theme')) {
+    return
+  }
+  applyTheme(event.matches, false)
 }
 
+syncThemeButtonState()
+document.addEventListener('astro:page-load', syncThemeButtonState)
 document.addEventListener('click', handleThemeToggle)
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', handleSystemChange)
 </script>

@@ -353,7 +353,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               },
             }),
             sitemap({
-              filter: page => shouldIncludeInSitemap(page, moreLocales),
+              filter: page => shouldIncludeInSitemap(page, moreLocales, base),
               i18n: {
                 defaultLocale,
                 locales: Object.fromEntries(

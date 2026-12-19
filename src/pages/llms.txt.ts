@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { themeConfig } from '@/config'
+import { base, themeConfig } from '@/config'
 import { getPostDescription } from '@/utils/description'
 import { getLlmsPosts, publicPostUrl } from '@/utils/llms'
 
@@ -10,13 +10,15 @@ export const GET: APIRoute = async ({ site }) => {
   const posts = await getLlmsPosts()
   const featured = themeConfig.seo?.llms?.featured ?? []
 
+  const metaLines = [
+    author ? `Author: ${author}.` : null,
+    site ? `Full text for LLMs: ${new URL(`${base}/llms-full.txt`, site).href}` : null,
+  ].filter((line): line is string => line !== null)
+
   const lines = [
     `# ${title}`,
-    '',
-    description ? `> ${description}` : '',
-    '',
-    author ? `Author: ${author}.` : '',
-    site ? `Full text for LLMs: ${new URL('llms-full.txt', site).href}` : '',
+    ...(description ? ['', `> ${description}`] : []),
+    ...(metaLines.length ? ['', ...metaLines] : []),
     '',
     featured.length ? '## Featured' : '## Posts',
     '',
@@ -28,7 +30,7 @@ export const GET: APIRoute = async ({ site }) => {
     '',
   ]
 
-  return new Response(lines.filter(line => line !== undefined).join('\n'), {
+  return new Response(lines.join('\n'), {
     headers: { 'Content-Type': 'text/plain; charset=utf-8' },
   })
 }

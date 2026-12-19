@@ -1,5 +1,5 @@
 ---
-import { allLocales } from '@/config'
+import { allLocales, base } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
 import { ui } from '@/i18n/ui'
 import Layout from '@/layouts/Layout.astro'
@@ -14,52 +14,63 @@ const currentLang = getLangFromLocale(Astro.currentLocale)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 ---
 
-<Layout>
+<Layout postTitle={currentUI.search}>
   <!-- Decorative Line -->
   <div class="uno-decorative-line" />
   <!-- Search -->
   <div class="search-container">
-    <h1 class="text-4.5 c-primary font-bold mb-6">{currentUI.search}</h1>
-    <div id="search"></div>
+    <h2 class="mb-6 text-4.5 c-primary font-bold">{currentUI.search}</h2>
+    <div id="search" data-base={base}></div>
   </div>
 </Layout>
 
-<link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
-<script is:inline src="/pagefind/pagefind-ui.js" type="text/javascript"></script>
-<script is:inline>
-  window.addEventListener('DOMContentLoaded', () => {
-    new PagefindUI({
-      element: '#search',
-      showImages: false,
-      showSubResults: true
-    });
-  });
+<link href={`${base}/pagefind/pagefind-ui.css`} rel="stylesheet" />
+<script is:inline src={`${base}/pagefind/pagefind-ui.js`} type="text/javascript"></script>
+<script>
+function initSearchPage() {
+  const container = document.getElementById('search')
+  if (!container || container.childElementCount > 0) {
+    return
+  }
+  if (typeof (window as any).PagefindUI === 'undefined') {
+    return
+  }
+  // eslint-disable-next-line no-new
+  new (window as any).PagefindUI({
+    element: '#search',
+    showImages: false,
+    showSubResults: true,
+  })
+}
+
+document.addEventListener('astro:page-load', initSearchPage)
+initSearchPage()
 </script>
 
 <style is:global>
-  .pagefind-ui {
+  .search-container .pagefind-ui {
     --pagefind-ui-scale: 0.9;
-    --pagefind-ui-primary: var(--c-primary);
-    --pagefind-ui-text: var(--c-text);
-    --pagefind-ui-background: var(--c-bg);
-    --pagefind-ui-border: var(--c-secondary);
+    --pagefind-ui-primary: oklch(var(--un-preset-theme-colors-primary));
+    --pagefind-ui-text: oklch(var(--un-preset-theme-colors-primary));
+    --pagefind-ui-background: oklch(var(--un-preset-theme-colors-background));
+    --pagefind-ui-border: oklch(var(--un-preset-theme-colors-secondary) / 0.25);
+    --pagefind-ui-tag: oklch(var(--un-preset-theme-colors-background));
     --pagefind-ui-border-width: 1px;
     --pagefind-ui-border-radius: 4px;
     --pagefind-ui-font: inherit;
   }
 
-  .pagefind-ui__search-input {
-    font-size: 1rem !important;
-    padding: 0.75rem 1rem !important;
+  .search-container .pagefind-ui__search-input {
+    font-size: 1rem;
+    padding: 0.75rem 1rem;
   }
 
-  .pagefind-ui__result-link {
-    color: var(--c-primary) !important;
-    font-weight: 600 !important;
+  .search-container .pagefind-ui__result-link {
+    color: oklch(var(--un-preset-theme-colors-primary));
+    font-weight: 600;
   }
 
-  .pagefind-ui__result-excerpt {
-    color: var(--c-text) !important;
-    opacity: 0.8;
+  .search-container .pagefind-ui__result-excerpt {
+    color: oklch(var(--un-preset-theme-colors-secondary));
   }
 </style>

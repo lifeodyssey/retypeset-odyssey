@@ -26,11 +26,12 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
     id="toc-container"
     class="mb-6 uno-round-border bg-secondary/5 2xl:(fixed left-0 top-44.5 max-w-[min(calc(50vw-38rem),13rem)] border-none bg-secondary/0)"
   >
-    {/* Hidden Checkbox */}
+    {/* Visually Hidden Focusable Checkbox */}
     <input
       type="checkbox"
       id="toc-toggle"
-      hidden
+      class="sr-only"
+      aria-label={currentUI.toc || 'Table of Contents'}
     />
     {/* TOC Toggle */}
     <div class="relative h-12 w-full">
@@ -99,6 +100,10 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
 <style>
 #toc-mobile-text {
   --at-apply: 'ml-4 font-semibold 2xl:hidden';
+}
+#toc-toggle:focus-visible + div label {
+  outline: 1.5px solid oklch(var(--un-preset-theme-colors-primary));
+  outline-offset: 2px;
 }
 #toc-links-list {
   --at-apply: 'mb-2.5 mt-1 list-none pl-0 2xl:(mb-1 space-y-1) space-y-1.1';

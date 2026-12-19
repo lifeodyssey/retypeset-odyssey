@@ -3,8 +3,9 @@ import type { Language } from '@/i18n/config'
 import { ClientRouter } from 'astro:transitions'
 import katexCSS from 'katex/dist/katex.min.css?url'
 import { allLocales, base, defaultLocale, themeConfig } from '@/config'
+import { langMap } from '@/i18n/config'
 import { ui } from '@/i18n/ui'
-import { getPageInfo, shouldNoindex } from '@/utils/page'
+import { getPageInfo, is404Page, shouldNoindex } from '@/utils/page'
 import {
   getAlternatePath,
   getCanonicalPath,
@@ -34,8 +35,11 @@ const {
   supportedLangs = [],
   article,
 } = Astro.props
-const { currentLang } = getPageInfo(Astro.url.pathname)
+const { currentLang, getLocalizedPath } = getPageInfo(Astro.url.pathname)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
+const is404 = is404Page(Astro.url.pathname)
+const toOgLocale = (lang: Language) => (langMap[lang]?.[0] ?? lang).replace('-', '_')
+const ogLocale = toOgLocale(currentLang)
 
 // Site Configuration
 const { title, subtitle, description, i18nTitle, author, favicon } = themeConfig.site
@@ -59,12 +63,19 @@ const pageTitle = postTitle ? `${postTitle} | ${siteTitle}` : `${siteTitle} - ${
 const pageDescription = postDescription || siteDescription
 const canonicalPath = getCanonicalPath(Astro.url.pathname)
 const canonicalUrl = new URL(canonicalPath, themeConfig.site.url)
-const pageLangs = supportedLangs.length > 0 ? supportedLangs : allLocales
+const pageLangs = is404 ? [] : (supportedLangs.length > 0 ? supportedLangs : allLocales)
 const alternateLinks = pageLangs.map(lang => ({
   lang,
   href: new URL(getAlternatePath(canonicalPath, currentLang, lang), themeConfig.site.url),
 }))
-const defaultAlternatePath = getDefaultAlternatePath(canonicalPath, currentLang, pageLangs)
+const ogAlternateLocales = pageLangs
+  .filter(lang => lang !== currentLang)
+  .map(toOgLocale)
+const defaultAlternatePath = is404
+  ? undefined
+  : getDefaultAlternatePath(canonicalPath, currentLang, pageLangs)
+const rssFeedHref = getLocalizedPath('/rss.xml')
+const atomFeedHref = getLocalizedPath('/atom.xml')
 const pageImage = postSlug
   ? new URL(`${base}/og/${postSlug}.png`, themeConfig.site.url)
   : apiflashKey
@@ -191,13 +202,18 @@ const jsonLd = serializeJsonLd({
 <link rel="preload" href={`${base}/fonts/Snell-Bold-SF.woff2`} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={`${base}/fonts/STIX-VF.woff2`} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={`${base}/fonts/STIX-Italic-VF.woff2`} as="font" type="font/woff2" crossorigin />
-{katexEnabled && <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />}
+{katexEnabled && (
+  <>
+    <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />
+    <noscript><link rel="stylesheet" href={katexCSS} /></noscript>
+  </>
+)}
 
 <!-- Site Links -->
-<link rel="canonical" href={canonicalUrl} />
+{!is404 && <link rel="canonical" href={canonicalUrl} />}
 <link rel="sitemap" href={`${base}/sitemap-index.xml`} />
-<link rel="alternate" href={`${base}/rss.xml`} type="application/rss+xml" title="RSS Feed" />
-<link rel="alternate" href={`${base}/atom.xml`} type="application/atom+xml" title="Atom Feed" />
+<link rel="alternate" href={rssFeedHref} type="application/rss+xml" title="RSS Feed" />
+<link rel="alternate" href={atomFeedHref} type="application/atom+xml" title="Atom Feed" />
 {alternateLinks.map(({ lang, href }) => (
   <link
     rel="alternate"
@@ -215,6 +231,8 @@ const jsonLd = serializeJsonLd({
 
 <!-- Open Graph -->
 <meta property="og:type" content={article ? 'article' : 'website'} />
+<meta property="og:locale" content={ogLocale} />
+{ogAlternateLocales.map(locale => <meta property="og:locale:alternate" content={locale} />)}
 <meta property="og:url" content={canonicalUrl} />
 <meta property="og:site_name" content={siteTitle} />
 <meta property="og:title" content={pageTitle} />
