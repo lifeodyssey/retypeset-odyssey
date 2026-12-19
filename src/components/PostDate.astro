@@ -60,7 +60,10 @@ function formatDate(date: Date, format: DateFormat) {
 ---
 
 <!-- published date -->
-<time datetime={date.toISOString().split('T')[0]}>
+<time
+  datetime={date.toISOString().split('T')[0]}
+  class="whitespace-nowrap tabular-nums"
+>
   {formatDate(date, format)}
 </time>
 
@@ -68,13 +71,13 @@ function formatDate(date: Date, format: DateFormat) {
 {updatedDate && (
   <time
     datetime={updatedDate.toISOString().split('T')[0]}
-    class={timeSpacingClass}
+    class:list={[timeSpacingClass, 'whitespace-nowrap tabular-nums']}
   >
     updated {formatDate(updatedDate, format)}
   </time>
 )}
 
 <!-- reading time -->
-<span class={timeSpacingClass}>
+<span class:list={[timeSpacingClass, 'whitespace-nowrap tabular-nums']}>
   {minutes} min
 </span>
