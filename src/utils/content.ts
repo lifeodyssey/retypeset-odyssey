@@ -5,9 +5,9 @@ import { getCollection, render } from 'astro:content'
 import { allLocales, defaultLocale } from '@/config'
 import { memoize } from '@/utils/cache'
 
-const metaCache = new Map<string, { minutes: number }>()
-const noteMetaCache = new Map<string, { minutes: number }>()
-const journalMetaCache = new Map<string, { minutes: number }>()
+const metaCache = new Map<string, { minutes: number, hasMath?: boolean }>()
+const noteMetaCache = new Map<string, { minutes: number, hasMath?: boolean }>()
+const journalMetaCache = new Map<string, { minutes: number, hasMath?: boolean }>()
 
 function getPostBaseId(post: CollectionEntry<'posts'>): string {
   const id = post.id.trim()
@@ -212,7 +212,7 @@ async function addMetaToNote(note: CollectionEntry<'notes'>): Promise<Note> {
   }
 
   const { remarkPluginFrontmatter } = await render(note)
-  const meta = remarkPluginFrontmatter as { minutes: number }
+  const meta = remarkPluginFrontmatter as { minutes: number, hasMath?: boolean }
   noteMetaCache.set(cacheKey, meta)
 
   return {
@@ -343,7 +343,7 @@ async function addMetaToJournal(journal: CollectionEntry<'journals'>): Promise<J
   }
 
   const { remarkPluginFrontmatter } = await render(journal)
-  const meta = remarkPluginFrontmatter as { minutes: number }
+  const meta = remarkPluginFrontmatter as { minutes: number, hasMath?: boolean }
   journalMetaCache.set(cacheKey, meta)
 
   return {
@@ -458,7 +458,7 @@ async function addMetaToPost(post: CollectionEntry<'posts'>): Promise<Post> {
   }
 
   const { remarkPluginFrontmatter } = await render(post)
-  const meta = remarkPluginFrontmatter as { minutes: number }
+  const meta = remarkPluginFrontmatter as { minutes: number, hasMath?: boolean }
   metaCache.set(cacheKey, meta)
 
   return {

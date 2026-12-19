@@ -4,18 +4,21 @@ import type { Language } from '@/i18n/config'
 export type Post = CollectionEntry<'posts'> & {
   remarkPluginFrontmatter: {
     minutes: number
+    hasMath?: boolean
   }
 }
 
 export type Note = CollectionEntry<'notes'> & {
   remarkPluginFrontmatter: {
     minutes: number
+    hasMath?: boolean
   }
 }
 
 export type Journal = CollectionEntry<'journals'> & {
   remarkPluginFrontmatter: {
     minutes: number
+    hasMath?: boolean
   }
 }
 

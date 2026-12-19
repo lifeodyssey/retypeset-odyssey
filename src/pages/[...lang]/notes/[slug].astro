@@ -53,6 +53,7 @@ const { Content, headings, remarkPluginFrontmatter } = await render(note)
   postDescription={description}
   postSlug={`notes/${note.id}`}
   supportedLangs={supportedLangs}
+  hasMath={Boolean(remarkPluginFrontmatter?.hasMath)}
   article={{
     type: 'Article',
     published: note.data.published,

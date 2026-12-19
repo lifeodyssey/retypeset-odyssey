@@ -27,6 +27,7 @@ interface Props {
   postSlug?: string
   supportedLangs?: Language[]
   noindex?: boolean
+  hasMath?: boolean
   article?: {
     type: 'Article' | 'BlogPosting'
     published?: Date
@@ -41,6 +42,7 @@ const {
   postSlug,
   supportedLangs = [],
   noindex = false,
+  hasMath = false,
   article,
 } = Astro.props
 const { currentLang, isPost, isNote, isJournal } = getPageInfo(Astro.url.pathname)
@@ -64,7 +66,7 @@ const skipToContentLabel = skipToContentLabels[currentLang] ?? skipToContentLabe
     isArticle ? 'scroll-smooth' : '',
   ]}
 >
-  <Head {postTitle} {postDescription} {postSlug} {supportedLangs} {noindex} {article} />
+  <Head {postTitle} {postDescription} {postSlug} {supportedLangs} {noindex} {hasMath} {article} />
   {/*
     Body acts as the mobile content column (centered max-width with padding).
     On mobile body is a flex column; the rail container's children flatten into

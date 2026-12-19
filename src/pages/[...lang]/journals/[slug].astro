@@ -53,6 +53,7 @@ const { Content, headings, remarkPluginFrontmatter } = await render(journal)
   postDescription={description}
   postSlug={`journals/${journal.id}`}
   supportedLangs={supportedLangs}
+  hasMath={Boolean(remarkPluginFrontmatter?.hasMath)}
   article={{
     type: 'Article',
     published: journal.data.published,

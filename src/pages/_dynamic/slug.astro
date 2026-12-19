@@ -66,6 +66,7 @@ const { Content, headings, remarkPluginFrontmatter } = await render(entry)
   postTitle={entry.data.title}
   postSlug={`${collection}/${entry.id}`}
   supportedLangs={supportedLangs}
+  hasMath={Boolean(remarkPluginFrontmatter?.hasMath)}
   article={{
     type: 'Article',
     published: entry.data.published,
