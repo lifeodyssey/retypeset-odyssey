@@ -75,7 +75,7 @@ const TIER_CLASS: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
   3: 'text-[1.45rem] c-primary',
   4: 'text-[1.15rem] c-[oklch(35%_0.005_298)] dark:c-[oklch(80%_0.005_298)]',
   5: 'text-3.9 c-secondary',
-  6: 'text-3.4 c-secondary op-70',
+  6: 'text-3.4 c-muted',
 }
 ---
 
@@ -110,7 +110,7 @@ const TIER_CLASS: Record<1 | 2 | 3 | 4 | 5 | 6, string> = {
           ]}
         >
           <span class="flex-1 min-w-0 text-4 cjk:tracking-wide [overflow-wrap:anywhere]">{tag.name}</span>
-          <span class="shrink-0 text-3.5 c-secondary/55 tabular-nums">{tag.count}</span>
+          <span class="shrink-0 text-3.5 c-muted tabular-nums">{tag.count}</span>
         </a>
       </li>
     ))}

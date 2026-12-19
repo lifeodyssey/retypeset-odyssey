@@ -20,11 +20,12 @@ export default defineConfig({
         dark: {
           colors: {
             ...dark,
-            note: 'oklch(70.7% 0.165 254.624 / 0.8)', // blue-400
-            tip: 'oklch(76.5% 0.177 163.223 / 0.8)', // emerald-400
-            important: 'oklch(71.4% 0.203 305.504 / 0.8)', // purple-400
-            warning: 'oklch(82.8% 0.189 84.429 / 0.8)', // amber-400
-            caution: 'oklch(70.4% 0.191 22.216 / 0.8)', // red-400
+            muted: 'oklch(64% 0.005 298)', // 5.14:1 on dark background
+            note: 'oklch(70.7% 0.165 254.624)', // blue-400 (6.57:1)
+            tip: 'oklch(76.5% 0.177 163.223)', // emerald-400 (8.96:1)
+            important: 'oklch(71.4% 0.203 305.504)', // purple-400 (6.21:1)
+            warning: 'oklch(82.8% 0.189 84.429)', // amber-400 (10.09:1)
+            caution: 'oklch(70.4% 0.191 22.216)', // red-400 (5.99:1)
           },
         },
       },
@@ -33,11 +34,12 @@ export default defineConfig({
   theme: {
     colors: {
       ...light,
-      note: 'oklch(48.8% 0.243 264.376 / 0.8)', // blue-700
-      tip: 'oklch(50.8% 0.118 165.612 / 0.8)', // emerald-700
-      important: 'oklch(49.6% 0.265 301.924 / 0.8)', // purple-700
-      warning: 'oklch(55.5% 0.163 48.998 / 0.8)', // amber-700
-      caution: 'oklch(50.5% 0.213 27.518 / 0.8)', // red-700
+      muted: 'oklch(52% 0.005 298)', // 4.91:1 on light background
+      note: 'oklch(48.8% 0.243 264.376)', // blue-700 (6.07:1)
+      tip: 'oklch(48% 0.118 165.612)', // emerald (5.34:1)
+      important: 'oklch(49.6% 0.265 301.924)', // purple-700 (6.29:1)
+      warning: 'oklch(50% 0.15 48.998)', // amber (5.65:1)
+      caution: 'oklch(50.5% 0.213 27.518)', // red-700 (5.71:1)
     },
     fontFamily: {
       title: ['Snell-Black', 'EarlySummer-Subset', 'EarlySummer', 'ui-serif', 'Georgia', 'Cambria', 'Times New Roman', 'Times', 'serif'],

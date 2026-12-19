@@ -72,14 +72,14 @@ const dateFmt = new Intl.DateTimeFormat(currentLang, {
                   >
                     <time
                       datetime={entry.date.toISOString()}
-                      class="shrink-0 min-w-12 text-3.5 font-time c-secondary/55 tabular-nums"
+                      class="shrink-0 min-w-12 text-3.5 font-time c-muted tabular-nums"
                     >
                       {dateFmt.format(entry.date)}
                     </time>
                     <span class="flex-1 min-w-0 text-4 cjk:tracking-wide [overflow-wrap:anywhere]">
                       {entry.title}
                     </span>
-                    <span class="shrink-0 text-3 font-navbar c-secondary/55">
+                    <span class="shrink-0 text-3 font-navbar c-muted">
                       {(currentUI[entry.kind as keyof typeof currentUI] as string) || entry.kind}
                     </span>
                   </a>
@@ -97,7 +97,7 @@ const dateFmt = new Intl.DateTimeFormat(currentLang, {
               <li>
                 <a
                   href={`#year-${year}`}
-                  class="block font-time text-3.5 c-secondary/55 hover:c-primary tabular-nums transition-colors"
+                  class="block font-time text-3.5 c-muted hover:c-primary tabular-nums transition-colors"
                 >
                   {year}
                 </a>

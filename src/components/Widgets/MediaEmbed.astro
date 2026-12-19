@@ -3,6 +3,24 @@ import 'lite-youtube-embed/src/lite-yt-embed.css'
 ---
 
 <script>
+// Build Mermaid configuration with accessible dark-mode theme variables
+function getMermaidConfig(isDark: boolean) {
+  return {
+    startOnLoad: false,
+    theme: (isDark ? 'dark' : 'default') as 'dark' | 'default',
+    ...(isDark && {
+      themeVariables: {
+        edgeLabelBackground: '#2a292e',
+        labelBackground: '#2a292e',
+        textColor: '#e4e4e7',
+        primaryTextColor: '#e4e4e7',
+        secondaryTextColor: '#e4e4e7',
+        tertiaryTextColor: '#e4e4e7',
+      },
+    }),
+  }
+}
+
 // Initialize Mermaid diagrams
 async function setupMermaidEmbeds() {
   const mermaids = document.querySelectorAll('pre.mermaid')
@@ -21,10 +39,7 @@ async function setupMermaidEmbeds() {
   // Load and run Mermaid
   try {
     const { default: mermaid } = await import('mermaid')
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: document.documentElement.classList.contains('dark') ? 'dark' : 'default',
-    })
+    mermaid.initialize(getMermaidConfig(document.documentElement.classList.contains('dark')))
     mermaid.run()
   }
   catch (error) {
@@ -100,10 +115,7 @@ function updateMermaidTheme() {
   const isDark = document.documentElement.classList.contains('dark')
 
   import('mermaid').then(({ default: mermaid }) => {
-    mermaid.initialize({
-      startOnLoad: false,
-      theme: isDark ? 'dark' : 'default',
-    })
+    mermaid.initialize(getMermaidConfig(isDark))
 
     // Reset content safely using textContent and re-run Mermaid
     mermaids.forEach((element) => {
