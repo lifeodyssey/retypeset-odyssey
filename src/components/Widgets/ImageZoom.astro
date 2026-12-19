@@ -1,8 +1,47 @@
+---
+import { getPageInfo } from '@/utils/page'
+
+const { currentLang } = getPageInfo(Astro.url.pathname)
+
+// Close button and viewer aria-labels by language — kept as an inline lookup
+// matching SearchModal.astro so we don't widen ui.ts for a single widget.
+const closeLabels: Record<string, string> = {
+  zh: '关闭',
+  en: 'Close',
+  ja: '閉じる',
+}
+const viewerLabels: Record<string, string> = {
+  zh: '图片预览',
+  en: 'Image Viewer',
+  ja: '画像ビューアー',
+}
+
+const closeLabel = closeLabels[currentLang] ?? closeLabels.en
+const viewerLabel = viewerLabels[currentLang] ?? viewerLabels.en
+---
+
+<dialog
+  id="image-zoom-dialog"
+  class="zoom-overlay"
+  aria-label={viewerLabel}
+  data-lang={currentLang}
+>
+  <button
+    type="button"
+    class="zoom-close"
+    aria-label={closeLabel}
+  >×</button>
+</dialog>
+
 <script>
-let overlay: HTMLDivElement | null = null
+const MIN_ZOOM_DIMENSION = 100
+const boundDialogs = new WeakSet<HTMLDialogElement>()
+const pendingImages = new WeakSet<HTMLImageElement>()
+
 let zoomedImg: HTMLImageElement | null = null
-let originalImg: HTMLImageElement | null = null
+let originalTrigger: HTMLButtonElement | null = null
 let closeTimeoutId: number | null = null
+let isClosing = false
 
 function clearCloseTimeout() {
   if (closeTimeoutId !== null) {
@@ -11,61 +50,184 @@ function clearCloseTimeout() {
   }
 }
 
-// Setup overlay element
-function setupOverlay() {
-  overlay = document.createElement('div')
-  overlay.className = 'zoom-overlay'
-  overlay.setAttribute('role', 'dialog')
-  overlay.setAttribute('aria-modal', 'true')
-  overlay.setAttribute('aria-label', 'Image Viewer')
-  overlay.setAttribute('tabindex', '-1')
-
-  document.body.appendChild(overlay)
+function getDialog(): HTMLDialogElement | null {
+  return document.getElementById('image-zoom-dialog') as HTMLDialogElement | null
 }
 
-// Clean up zoom state
+function getLocale(dialog: HTMLDialogElement | null): 'zh' | 'ja' | 'en' {
+  const raw = (dialog?.dataset.lang || document.documentElement.lang || 'en').toLowerCase()
+  if (raw.startsWith('zh')) {
+    return 'zh'
+  }
+  if (raw.startsWith('ja')) {
+    return 'ja'
+  }
+  return 'en'
+}
+
+function getTriggerLabel(img: HTMLImageElement, locale: 'zh' | 'ja' | 'en'): string {
+  const alt = img.alt.trim()
+  if (locale === 'zh') {
+    return alt ? `放大查看图片：${alt}` : '放大查看图片'
+  }
+  if (locale === 'ja') {
+    return alt ? `画像を拡大表示：${alt}` : '画像を拡大表示'
+  }
+  return alt ? `Zoom image: ${alt}` : 'Zoom image'
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    || document.documentElement.classList.contains('reduce-motion')
+}
+
+function isEligibleImage(img: HTMLImageElement): boolean {
+  if (!img.isConnected) {
+    return false
+  }
+  if (img.closest('a, button, .no-heti')) {
+    return false
+  }
+  return img.naturalWidth > 0
+    && img.width >= MIN_ZOOM_DIMENSION
+    && img.height >= MIN_ZOOM_DIMENSION
+}
+
+function wrapImage(img: HTMLImageElement, locale: 'zh' | 'ja' | 'en') {
+  if (!isEligibleImage(img)) {
+    return
+  }
+
+  const parent = img.parentNode
+  if (!parent) {
+    return
+  }
+
+  const trigger = document.createElement('button')
+  trigger.type = 'button'
+  trigger.className = 'zoom-trigger'
+  trigger.setAttribute('aria-haspopup', 'dialog')
+  trigger.setAttribute('aria-label', getTriggerLabel(img, locale))
+
+  parent.insertBefore(trigger, img)
+  trigger.appendChild(img)
+}
+
+function setupImageZoom() {
+  const dialog = getDialog()
+  if (dialog && !boundDialogs.has(dialog)) {
+    boundDialogs.add(dialog)
+    dialog.addEventListener('cancel', (event) => {
+      event.preventDefault()
+      zoomOut()
+    })
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab' || !dialog.open) {
+        return
+      }
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>('button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])'),
+      )
+      if (focusable.length === 0) {
+        event.preventDefault()
+        return
+      }
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+        event.preventDefault()
+        last.focus()
+      }
+      else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+        event.preventDefault()
+        first.focus()
+      }
+    })
+  }
+
+  const locale = getLocale(dialog)
+  const images = Array.from(document.querySelectorAll<HTMLImageElement>('.heti img'))
+
+  for (const img of images) {
+    if (img.closest('a, button, .no-heti')) {
+      continue
+    }
+
+    if (img.complete) {
+      wrapImage(img, locale)
+    }
+    else if (!pendingImages.has(img)) {
+      pendingImages.add(img)
+      img.addEventListener('load', () => {
+        pendingImages.delete(img)
+        wrapImage(img, getLocale(getDialog()))
+      }, { once: true })
+    }
+  }
+}
+
 function cleanupZoom() {
   clearCloseTimeout()
   document.body.style.overflow = ''
   zoomedImg?.remove()
-  overlay = null
+  const dialog = getDialog()
+  if (dialog) {
+    dialog.classList.remove('is-open')
+    if (dialog.open) {
+      dialog.close()
+    }
+  }
   zoomedImg = null
-  originalImg = null
+  originalTrigger = null
+  isClosing = false
 }
 
-// Zoom in the image
-function zoomIn(img: HTMLImageElement) {
-  if (!overlay) {
+function zoomIn(img: HTMLImageElement, trigger: HTMLButtonElement) {
+  const dialog = getDialog()
+  if (!dialog) {
+    return
+  }
+
+  if (dialog.open || isClosing) {
+    cleanupZoom()
+  }
+
+  const rect = img.getBoundingClientRect()
+  if (rect.width <= 0 || rect.height <= 0) {
     return
   }
 
   clearCloseTimeout()
+  isClosing = false
 
-  // Disable scrolling and get position
+  // Disable scrolling and capture originating trigger
   document.body.style.overflow = 'hidden'
-  const rect = img.getBoundingClientRect()
-  originalImg = img
+  originalTrigger = trigger
 
-  // Clone and setup image
-  zoomedImg = img.cloneNode() as HTMLImageElement
-  zoomedImg.className = 'zoom-img'
-  zoomedImg.removeAttribute('id')
-  zoomedImg.removeAttribute('loading')
+  // Clone and setup image inside the native <dialog>
+  const clonedImg = img.cloneNode() as HTMLImageElement
+  clonedImg.className = 'zoom-img'
+  clonedImg.removeAttribute('id')
+  clonedImg.removeAttribute('loading')
+  clonedImg.style.top = `${rect.top}px`
+  clonedImg.style.left = `${rect.left}px`
+  clonedImg.style.width = `${rect.width}px`
+  clonedImg.style.height = `${rect.height}px`
 
-  zoomedImg.style.top = `${rect.top}px`
-  zoomedImg.style.left = `${rect.left}px`
-  zoomedImg.style.width = `${rect.width}px`
-  zoomedImg.style.height = `${rect.height}px`
+  zoomedImg = clonedImg
+  dialog.appendChild(clonedImg)
 
-  // Add to DOM and show
-  document.body.appendChild(zoomedImg)
-  overlay.style.display = 'block'
-  overlay.focus()
+  if (!dialog.open) {
+    dialog.showModal()
+  }
+
+  const closeBtn = dialog.querySelector<HTMLButtonElement>('.zoom-close')
+  closeBtn?.focus()
 
   // Calculate scale and position
   const viewportWidth = window.innerWidth
   const viewportHeight = window.innerHeight
-  const scaleFactor = window.innerWidth < 768 ? 1 : 0.8
+  const scaleFactor = viewportWidth < 768 ? 1 : 0.8
   const scale = Math.min(
     (viewportWidth * scaleFactor) / rect.width,
     (viewportHeight * scaleFactor) / rect.height,
@@ -75,34 +237,32 @@ function zoomIn(img: HTMLImageElement) {
 
   // Start animation
   requestAnimationFrame(() => {
-    if (overlay) {
-      overlay.style.opacity = '1'
+    if (zoomedImg !== clonedImg) {
+      return
     }
-
-    if (zoomedImg) {
-      zoomedImg.style.transform = `scale(${scale}) translate3d(${translateX}px, ${translateY}px, 0)`
-    }
+    dialog.classList.add('is-open')
+    clonedImg.style.transform = `scale(${scale}) translate3d(${translateX}px, ${translateY}px, 0)`
   })
 }
 
-// Zoom out the image
 function zoomOut() {
-  if (!overlay || !zoomedImg || !originalImg) {
+  const dialog = getDialog()
+  if (!dialog || !dialog.open || !zoomedImg || isClosing) {
     return
   }
 
   clearCloseTimeout()
+  isClosing = true
 
-  const activeOverlay = overlay
+  const activeDialog = dialog
   const activeZoomedImg = zoomedImg
-  const activeOriginalImg = originalImg
+  const activeTrigger = originalTrigger
 
   // Start closing animation
   activeZoomedImg.style.transform = ''
-  activeOverlay.style.opacity = '0'
+  activeDialog.classList.remove('is-open')
   document.body.style.overflow = ''
 
-  // Define cleanup logic bound to this zoom instance
   let cleaned = false
   let timeoutId: number | null = null
   const cleanup = () => {
@@ -117,61 +277,66 @@ function zoomOut() {
       }
     }
 
-    // Remove zoomed image
     activeZoomedImg.remove()
     if (zoomedImg === activeZoomedImg) {
       zoomedImg = null
     }
 
-    // Hide overlay only if still the active overlay and no new zoom replaced it
-    if (overlay === activeOverlay && !zoomedImg) {
-      activeOverlay.style.display = 'none'
+    if (activeDialog.open) {
+      activeDialog.close()
     }
 
-    // Restore focus only if this zoom is still the active one
-    if (originalImg === activeOriginalImg) {
-      activeOriginalImg.focus()
-      originalImg = null
+    if (originalTrigger === activeTrigger) {
+      originalTrigger = null
+      isClosing = false
+      if (activeTrigger?.isConnected) {
+        activeTrigger.focus()
+      }
     }
   }
 
-  // Listen for transition end to cleanup, with fallback for reduced-motion / 0s transitions
+  if (prefersReducedMotion()) {
+    cleanup()
+    return
+  }
+
+  // Listen for transition end to cleanup, with fallback for 0s transitions
   activeZoomedImg.addEventListener('transitionend', cleanup, { once: true })
   timeoutId = window.setTimeout(cleanup, 350)
   closeTimeoutId = timeoutId
 }
 
-function handleKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && zoomedImg) {
-    event.preventDefault()
-    zoomOut()
-  }
-}
-
-// Handle click events
 function handleClick(event: MouseEvent) {
-  if (zoomedImg) {
-    zoomOut()
-    return
-  }
-
   const target = event.target
-  if (!(target instanceof HTMLImageElement)) {
+  if (!(target instanceof Element)) {
     return
   }
 
-  // Ignore small or incomplete images
-  if (!target.complete || target.width < 100 || target.height < 100) {
+  const dialog = getDialog()
+  if (dialog?.open) {
+    if (target.closest('.zoom-close') || target === dialog || target === zoomedImg) {
+      event.preventDefault()
+      zoomOut()
+    }
+    return
+  }
+
+  const trigger = target.closest<HTMLButtonElement>('.zoom-trigger')
+  if (!trigger) {
+    return
+  }
+
+  const img = trigger.querySelector<HTMLImageElement>('img')
+  if (!img || !img.complete || img.naturalWidth === 0) {
     return
   }
 
   event.preventDefault()
-  zoomIn(target)
+  zoomIn(img, trigger)
 }
 
-document.addEventListener('astro:page-load', setupOverlay)
+document.addEventListener('astro:page-load', setupImageZoom)
 document.addEventListener('astro:before-swap', cleanupZoom)
 document.addEventListener('click', handleClick)
-document.addEventListener('keydown', handleKeydown)
 window.addEventListener('resize', zoomOut)
 </script>
