@@ -69,7 +69,8 @@
     "test:description": "tsx --test tests/description.node.ts",
     "test:image-processor": "tsx --test tests/image-processor.node.ts",
     "test:taxonomy": "tsx --test tests/taxonomy-index.node.ts",
-    "test:hreflang-sitemap": "tsx --test tests/hreflang-sitemap.node.ts"
+    "test:hreflang-sitemap": "tsx --test tests/hreflang-sitemap.node.ts",
+    "test:font-loading": "tsx --test tests/font-loading.node.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.2",

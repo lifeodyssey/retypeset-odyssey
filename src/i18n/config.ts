@@ -25,6 +25,13 @@ export function toHreflang(lang: Language): string {
   return lang === 'zh-tw' ? 'zh-TW' : lang
 }
 
+// CJK Locales (matching uno.config.ts cjk: variant)
+export const cjkLocales: readonly Language[] = ['zh', 'zh-tw', 'ja', 'ko']
+
+export function isCjkLocale(lang: string): boolean {
+  return (cjkLocales as readonly string[]).includes(lang)
+}
+
 // Giscus Language Map
 // https://giscus.app/
 export const giscusLocaleMap: Record<Language, string> = {
