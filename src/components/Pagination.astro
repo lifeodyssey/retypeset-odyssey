@@ -30,7 +30,7 @@ function getVisiblePages(): number[] {
   const pages: number[] = []
   const maxVisible = 5
   let start = Math.max(1, currentPage - Math.floor(maxVisible / 2))
-  let end = Math.min(totalPages, start + maxVisible - 1)
+  const end = Math.min(totalPages, start + maxVisible - 1)
 
   // Adjust start if we're near the end
   if (end - start + 1 < maxVisible) {
@@ -56,12 +56,14 @@ const visiblePages = getVisiblePages()
   >
     <div class="pagination-inner">
       {/* Previous button */}
-      {hasPrev ? (
+      {hasPrev
+? (
         <a href={prevUrl} class="pagination-btn" aria-label="Previous page">
           <span class="pagination-arrow">‹</span>
           <span class="pagination-text">Prev</span>
         </a>
-      ) : (
+      )
+: (
         <span class="pagination-btn disabled" aria-disabled="true">
           <span class="pagination-arrow">‹</span>
           <span class="pagination-text">Prev</span>
@@ -90,9 +92,11 @@ const visiblePages = getVisiblePages()
         )}
 
         {visiblePages.map(page => (
-          page === currentPage ? (
+          page === currentPage
+? (
             <span class="pagination-page current" aria-current="page">{page}</span>
-          ) : (
+          )
+: (
             <a href={getPageUrl(page)} class="pagination-page">{page}</a>
           )
         ))}
@@ -118,12 +122,14 @@ const visiblePages = getVisiblePages()
       </div>
 
       {/* Next button */}
-      {hasNext ? (
+      {hasNext
+? (
         <a href={nextUrl} class="pagination-btn" aria-label="Next page">
           <span class="pagination-text">Next</span>
           <span class="pagination-arrow">›</span>
         </a>
-      ) : (
+      )
+: (
         <span class="pagination-btn disabled" aria-disabled="true">
           <span class="pagination-text">Next</span>
           <span class="pagination-arrow">›</span>
@@ -195,6 +201,11 @@ const visiblePages = getVisiblePages()
   --at-apply: 'border-primary/60';
 }
 
+.pagination-input:focus-visible {
+  outline: 1.5px solid oklch(var(--un-preset-theme-colors-primary));
+  outline-offset: 2px;
+}
+
 .pagination-input.active {
   --at-apply: 'opacity-100 visible';
 }
@@ -212,56 +223,60 @@ const visiblePages = getVisiblePages()
 </style>
 
 <script>
-document.addEventListener('astro:page-load', initPagination);
-document.addEventListener('DOMContentLoaded', initPagination);
+document.addEventListener('astro:page-load', initPagination)
 
 function initPagination() {
-  const nav = document.querySelector('.pagination') as HTMLElement | null;
-  if (!nav) return;
+  const nav = document.querySelector('.pagination') as HTMLElement | null
+  if (!nav || nav.dataset.paginationBound === 'true') {
+    return
+  }
+  nav.dataset.paginationBound = 'true'
 
-  const baseUrl = nav.dataset.baseUrl || '';
-  const totalPages = parseInt(nav.dataset.totalPages || '1', 10);
-  const pagePrefix = nav.dataset.pagePrefix || '';
+  const baseUrl = nav.dataset.baseUrl || ''
+  const totalPages = parseInt(nav.dataset.totalPages || '1', 10)
+  const pagePrefix = nav.dataset.pagePrefix || ''
 
-  document.querySelectorAll('.pagination-ellipsis').forEach(btn => {
+  document.querySelectorAll('.pagination-ellipsis').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const wrapper = btn.closest('.pagination-ellipsis-wrapper');
-      const input = wrapper?.querySelector('.pagination-input') as HTMLInputElement | null;
-      if (!input) return;
+      const wrapper = btn.closest('.pagination-ellipsis-wrapper')
+      const input = wrapper?.querySelector('.pagination-input') as HTMLInputElement | null
+      if (!input)
+        return
 
-      btn.classList.add('hidden');
-      input.classList.add('active');
-      input.focus();
-    });
-  });
+      btn.classList.add('hidden')
+      input.classList.add('active')
+      input.focus()
+    })
+  })
 
-  document.querySelectorAll<HTMLInputElement>('.pagination-input').forEach(input => {
-    const wrapper = input.closest('.pagination-ellipsis-wrapper');
-    const btn = wrapper?.querySelector('.pagination-ellipsis');
+  document.querySelectorAll<HTMLInputElement>('.pagination-input').forEach((input) => {
+    const wrapper = input.closest('.pagination-ellipsis-wrapper')
+    const btn = wrapper?.querySelector('.pagination-ellipsis')
 
     input.addEventListener('blur', () => {
-      input.classList.remove('active');
-      input.value = '';
-      btn?.classList.remove('hidden');
-    });
+      input.classList.remove('active')
+      input.value = ''
+      btn?.classList.remove('hidden')
+    })
 
     input.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'Enter') {
-        e.preventDefault();
-        const page = parseInt(input.value, 10);
+        e.preventDefault()
+        const page = parseInt(input.value, 10)
         if (page >= 1 && page <= totalPages) {
-          const cleanBase = baseUrl.replace(/\/$/, '');
+          const cleanBase = baseUrl.replace(/\/$/, '')
           const url = page === 1
             ? baseUrl
             : pagePrefix
               ? `${cleanBase}/${pagePrefix}/${page}`
-              : `${cleanBase}/${page}`;
-          window.location.href = url;
+              : `${cleanBase}/${page}`
+          window.location.href = url
         }
-      } else if (e.key === 'Escape') {
-        input.blur();
       }
-    });
-  });
+      else if (e.key === 'Escape') {
+        input.blur()
+      }
+    })
+  })
 }
 </script>

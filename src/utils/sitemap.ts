@@ -1,3 +1,5 @@
+import { normalizeBase } from './base'
+
 /**
  * Sitemap inclusion rules for @astrojs/sitemap.
  *
@@ -5,7 +7,11 @@
  * home, timeline). Drop search, pagination, and tag/category taxonomies —
  * those are crawlable via internal links but waste sitemap budget.
  */
-export function shouldIncludeInSitemap(page: string, moreLocales: readonly string[]): boolean {
+export function shouldIncludeInSitemap(
+  page: string,
+  moreLocales: readonly string[],
+  base: string = '',
+): boolean {
   let path: string
   try {
     path = new URL(page).pathname
@@ -14,9 +20,17 @@ export function shouldIncludeInSitemap(page: string, moreLocales: readonly strin
     path = page
   }
 
+  const normalizedBase = normalizeBase(base)
+  if (normalizedBase && (path === normalizedBase || path.startsWith(`${normalizedBase}/`))) {
+    path = path.slice(normalizedBase.length) || '/'
+  }
+
   path = path.replace(/\/+$/, '') || '/'
 
-  if (/(?:^|\/)search$/.test(path)) {
+  const localeAlt = moreLocales.map(escapeRegExp).join('|')
+  const localePrefix = localeAlt ? `(?:/(?:${localeAlt}))?` : ''
+
+  if (new RegExp(`^${localePrefix}/(?:search|404)$`).test(path)) {
     return false
   }
 
@@ -28,7 +42,6 @@ export function shouldIncludeInSitemap(page: string, moreLocales: readonly strin
     return false
   }
 
-  const localeAlt = moreLocales.map(escapeRegExp).join('|')
   if (localeAlt && new RegExp(`^/(?:${localeAlt})/\\d+$`).test(path)) {
     return false
   }

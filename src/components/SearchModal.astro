@@ -1,15 +1,18 @@
 ---
+import { base } from '@/config'
 import { ui } from '@/i18n/ui'
+import { normalizeBase } from '@/utils/base'
 import { getPageInfo } from '@/utils/page'
 
+const normalizedBase = normalizeBase(base)
 const { currentLang } = getPageInfo(Astro.url.pathname)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 
 // Input placeholder — librarian's note tone, doubles as empty-state hint.
 const placeholderText: Record<string, string> = {
-  'zh': '试着搜「agent」或「translate」…',
-  'en': 'Try “agent” or “translate”…',
-  'ja': '「agent」や「translate」で試してみてください…',
+  zh: '试着搜「agent」或「translate」…',
+  en: 'Try “agent” or “translate”…',
+  ja: '「agent」や「translate」で試してみてください…',
 }
 const inputPlaceholder = placeholderText[currentLang] ?? placeholderText.en
 
@@ -17,9 +20,9 @@ const inputPlaceholder = placeholderText[currentLang] ?? placeholderText.en
 // don't have to widen the theme's Translation interface in ui.ts for a
 // single component.
 const closeLabels: Record<string, string> = {
-  'zh': '关闭',
-  'en': 'Close',
-  'ja': '閉じる',
+  zh: '关闭',
+  en: 'Close',
+  ja: '閉じる',
 }
 const closeLabel = closeLabels[currentLang] ?? closeLabels.en
 ---
@@ -35,6 +38,7 @@ const closeLabel = closeLabels[currentLang] ?? closeLabels.en
     <div
       id="search-container"
       class="modal-results"
+      data-base={normalizedBase}
       data-placeholder={inputPlaceholder}
       data-no-results={currentUI.searchNoResults}
       data-results-found={currentUI.searchResultsFound}
@@ -42,20 +46,82 @@ const closeLabel = closeLabels[currentLang] ?? closeLabels.en
   </div>
 </dialog>
 
-<link href="/pagefind/pagefind-ui.css" rel="stylesheet" />
-<script is:inline src="/pagefind/pagefind-ui.js" type="text/javascript"></script>
-
 <script>
-let pagefindInitialized = false
+let pagefindAssetsPromise: Promise<void> | null = null
 
-function initPagefind() {
-  if (pagefindInitialized) return
-  if (typeof (window as any).PagefindUI === 'undefined') return
+function loadPagefindAssets(basePath: string): Promise<void> {
+  if (typeof (window as any).PagefindUI !== 'undefined') {
+    return Promise.resolve()
+  }
+  if (pagefindAssetsPromise) {
+    return pagefindAssetsPromise
+  }
 
+  const normalizedBase = basePath.trim().replace(/\/+$/, '')
+
+  pagefindAssetsPromise = new Promise<void>((resolve, reject) => {
+    const cssHref = `${normalizedBase}/pagefind/pagefind-ui.css`
+    if (!document.querySelector(`link[href="${cssHref}"]`)) {
+      const link = document.createElement('link')
+      link.rel = 'stylesheet'
+      link.href = cssHref
+      document.head.appendChild(link)
+    }
+
+    const scriptSrc = `${normalizedBase}/pagefind/pagefind-ui.js`
+    const existingScript = document.querySelector(`script[src="${scriptSrc}"]`) as HTMLScriptElement | null
+    if (existingScript) {
+      if (typeof (window as any).PagefindUI !== 'undefined') {
+        resolve()
+      }
+      else {
+        existingScript.addEventListener('load', () => resolve(), { once: true })
+        existingScript.addEventListener('error', () => {
+          pagefindAssetsPromise = null
+          existingScript.remove()
+          reject(new Error('Failed to load Pagefind UI'))
+        }, { once: true })
+      }
+      return
+    }
+
+    const script = document.createElement('script')
+    script.src = scriptSrc
+    script.async = true
+    script.onload = () => resolve()
+    script.onerror = () => {
+      pagefindAssetsPromise = null
+      script.remove()
+      reject(new Error('Failed to load Pagefind UI'))
+    }
+    document.head.appendChild(script)
+  })
+
+  return pagefindAssetsPromise
+}
+
+async function initPagefind() {
   const container = document.getElementById('search-container')
-  if (!container) return
+  if (!container || container.childElementCount > 0) {
+    return
+  }
+
+  const basePath = container.dataset.base || ''
+  try {
+    await loadPagefindAssets(basePath)
+  }
+  catch (error) {
+    console.error('[SearchModal] Failed to load Pagefind assets:', error)
+    return
+  }
+
+  if (typeof (window as any).PagefindUI === 'undefined' || container.childElementCount > 0) {
+    return
+  }
+
   const placeholder = container.dataset.placeholder || 'Type to search...'
 
+  // eslint-disable-next-line no-new
   new (window as any).PagefindUI({
     element: '#search-container',
     showImages: false,
@@ -66,19 +132,23 @@ function initPagefind() {
   // (the librarian-note we want shown while empty). No separate empty-state
   // block — the placeholder itself carries that copy.
   requestAnimationFrame(() => {
-    const input = document.querySelector('.pagefind-ui__search-input') as HTMLInputElement | null
-    if (!input) return
+    const input = container.querySelector('.pagefind-ui__search-input') as HTMLInputElement | null
+    if (!input) {
+      return
+    }
     input.placeholder = placeholder
   })
-
-  pagefindInitialized = true
 }
 
-function openSearchModal() {
+async function openSearchModal() {
   const modal = document.getElementById('search-modal') as HTMLDialogElement | null
-  if (!modal) return
-  modal.showModal()
-  initPagefind()
+  if (!modal) {
+    return
+  }
+  if (!modal.open) {
+    modal.showModal()
+  }
+  await initPagefind()
   setTimeout(() => {
     const input = modal.querySelector('.pagefind-ui__search-input') as HTMLInputElement | null
     input?.focus()
@@ -87,17 +157,28 @@ function openSearchModal() {
 
 function closeSearchModal() {
   const modal = document.getElementById('search-modal') as HTMLDialogElement | null
-  modal?.close()
+  if (modal?.open) {
+    modal.close()
+  }
 }
 
-// Trigger button on the chrome + close button if any consumer renders one.
+// Trigger button on the chrome, close button, and backdrop clicks.
+// Delegated on document so listeners survive Astro View Transitions swaps.
 document.addEventListener('click', (e) => {
-  const target = e.target as Element
+  const target = e.target as Element | null
+  if (!target) {
+    return
+  }
   if (target.closest('#search-button')) {
     e.preventDefault()
     openSearchModal()
+    return
   }
   if (target.closest('#close-search-modal')) {
+    closeSearchModal()
+    return
+  }
+  if (target.id === 'search-modal') {
     closeSearchModal()
   }
 })
@@ -106,7 +187,8 @@ document.addEventListener('click', (e) => {
 // editable field (so the OS / app shortcut still works there), unless
 // that field is the search input itself (closing should work from inside).
 document.addEventListener('keydown', (e) => {
-  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k')
+    return
   const active = document.activeElement as HTMLElement | null
   const inSearch = active?.classList.contains('pagefind-ui__search-input') ?? false
   const inEditable = !!active && (
@@ -114,22 +196,13 @@ document.addEventListener('keydown', (e) => {
     || active.tagName === 'TEXTAREA'
     || active.isContentEditable
   )
-  if (inEditable && !inSearch) return
+  if (inEditable && !inSearch)
+    return
   e.preventDefault()
   const modal = document.getElementById('search-modal') as HTMLDialogElement | null
-  if (modal?.open) closeSearchModal()
-  else openSearchModal()
-})
-
-// Backdrop click closes. Standard <dialog> idiom: clicks on modal content
-// fire on inner elements (e.target = inner), clicks on the backdrop fire on
-// the dialog itself (e.target = dialog). Coordinate-based checks like the
-// previous bounding-rect math are unreliable because some browsers report
-// negative/oversized rects for full-viewport dialogs.
-document.getElementById('search-modal')?.addEventListener('click', (e) => {
-  if (e.target === e.currentTarget) {
+  if (modal?.open)
     closeSearchModal()
-  }
+  else openSearchModal()
 })
 
 ;(window as any).openSearchModal = openSearchModal

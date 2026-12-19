@@ -59,7 +59,22 @@ async function setupTweetEmbeds() {
     tweet.setAttribute('data-theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light')
   })
 
-  // Inject Twitter script
+  // Reuse already-loaded Twitter widgets script when navigating via View Transitions
+  const getTwttr = () => (window as unknown as { twttr?: { widgets?: { load?: () => void } } }).twttr
+  const twttr = getTwttr()
+  if (twttr?.widgets?.load) {
+    twttr.widgets.load()
+    return
+  }
+
+  const existingScript = document.querySelector<HTMLScriptElement>('script[src="https://platform.twitter.com/widgets.js"]')
+  if (existingScript) {
+    existingScript.addEventListener('load', () => {
+      getTwttr()?.widgets?.load?.()
+    }, { once: true })
+    return
+  }
+
   const script = document.createElement('script')
   script.src = 'https://platform.twitter.com/widgets.js'
   script.async = true
@@ -90,10 +105,10 @@ function updateMermaidTheme() {
       theme: isDark ? 'dark' : 'default',
     })
 
-    // Reset content and re-run Mermaid
+    // Reset content safely using textContent and re-run Mermaid
     mermaids.forEach((element) => {
       const mermaid = element as HTMLElement
-      mermaid.innerHTML = mermaid.dataset.mermaidCode ?? ''
+      mermaid.textContent = mermaid.dataset.mermaidCode ?? ''
       mermaid.removeAttribute('data-processed')
     })
 

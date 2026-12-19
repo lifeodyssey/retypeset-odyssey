@@ -41,16 +41,22 @@ const {
   supportedLangs = [],
   article,
 } = Astro.props
-const { isPost, isNote, isJournal } = getPageInfo(Astro.url.pathname)
+const { currentLang, isPost, isNote, isJournal } = getPageInfo(Astro.url.pathname)
 const isArticle = isPost || isNote || isJournal
 const fontStyle = themeConfig.global.fontStyle === 'serif' ? 'font-serif' : 'font-sans'
 const MarginBottom = isPost && themeConfig.comment.enabled
   ? 'mb-10' // Post page with comment
   : 'mb-12' // Other pages without comment
+const skipToContentLabels: Record<string, string> = {
+  zh: '跳至正文',
+  en: 'Skip to main content',
+  ja: '本文へスキップ',
+}
+const skipToContentLabel = skipToContentLabels[currentLang] ?? skipToContentLabels.en
 ---
 
 <html
-  lang={Astro.currentLocale}
+  lang={Astro.currentLocale || currentLang}
   class:list={[
     fontStyle,
     isArticle ? 'scroll-smooth' : '',
@@ -76,8 +82,11 @@ const MarginBottom = isPost && themeConfig.comment.enabled
       'lg:(block max-w-none mx-0 p-0 overflow-x-visible)',
     ]}
   >
+    <a href="#main-content" class="skip-link">
+      {skipToContentLabel}
+    </a>
     <aside
-      class="max-lg:contents lg:uno-desktop-rail"
+      class="lg:uno-desktop-rail max-lg:contents"
       aria-label="Site chrome"
     >
       <Header />
@@ -92,7 +101,7 @@ const MarginBottom = isPost && themeConfig.comment.enabled
         'lg:(mx-[max(5.75rem,calc(50vw-34.25rem))] my-20 max-w-[min(calc(75vw-16rem),44rem)])',
       ]}
     >
-      <main class={`${MarginBottom} min-w-0`}>
+      <main id="main-content" tabindex="-1" class={`${MarginBottom} min-w-0 outline-none`}>
         <slot />
       </main>
     </div>

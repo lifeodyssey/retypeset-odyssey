@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
 import { base } from '@/config'
+import { withBase } from '@/utils/base'
 
 const RETRIEVAL_BOTS = [
   'OAI-SearchBot',
@@ -22,8 +23,8 @@ const TRAINING_BOTS = [
 ]
 
 export const GET: APIRoute = ({ site }) => {
-  const sitemapURL = new URL('sitemap-index.xml', site)
-  const partytown = `${base}/~partytown/`
+  const sitemapURL = new URL(withBase('/sitemap-index.xml', base), site)
+  const partytown = withBase('/~partytown/', base)
   const lines = [
     'User-agent: *',
     'Content-Signal: search=yes, ai-input=yes, ai-train=no',

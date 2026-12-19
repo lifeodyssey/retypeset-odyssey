@@ -15,6 +15,30 @@ body::selection {
   --at-apply: 'bg-highlight';
 }
 
+/* Skip Link & Keyboard Focus >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> */
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 1001;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  color: oklch(var(--un-preset-theme-colors-primary));
+  background: oklch(var(--un-preset-theme-colors-background));
+  border: 1px solid oklch(var(--un-preset-theme-colors-primary) / 0.35);
+  transform: translateY(-200%);
+  transition: transform 0.15s ease-out;
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+}
+
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 1.5px solid oklch(var(--un-preset-theme-colors-primary));
+  outline-offset: 2px;
+}
+
 /* Highlight Hover Animation >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> */
 .highlight-static,
 .highlight-hover {
@@ -49,7 +73,8 @@ h4:hover .heading-anchor-link svg {
 h1:hover .heading-anchor-link svg:hover,
 h2:hover .heading-anchor-link svg:hover,
 h3:hover .heading-anchor-link svg:hover,
-h4:hover .heading-anchor-link svg:hover {
+h4:hover .heading-anchor-link svg:hover,
+.heading-anchor-link:focus-visible svg {
   --at-apply: 'op-80';
 }
 
@@ -67,7 +92,9 @@ h4:hover .heading-anchor-link svg:hover {
   --at-apply: 'border-secondary/15 bg-background c-secondary/80 op-0 hover:(border-primary/15 c-primary/80)';
   transition: opacity 0.15s ease-out, background-color 0.15s ease-out;
 }
-.code-block-wrapper:hover .code-copy-button {
+.code-block-wrapper:hover .code-copy-button,
+.code-block-wrapper:focus-within .code-copy-button,
+.code-copy-button:focus-visible {
   --at-apply: 'op-100';
 }
 .icon-copy,

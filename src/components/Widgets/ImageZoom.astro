@@ -2,6 +2,14 @@
 let overlay: HTMLDivElement | null = null
 let zoomedImg: HTMLImageElement | null = null
 let originalImg: HTMLImageElement | null = null
+let closeTimeoutId: number | null = null
+
+function clearCloseTimeout() {
+  if (closeTimeoutId !== null) {
+    window.clearTimeout(closeTimeoutId)
+    closeTimeoutId = null
+  }
+}
 
 // Setup overlay element
 function setupOverlay() {
@@ -17,6 +25,9 @@ function setupOverlay() {
 
 // Clean up zoom state
 function cleanupZoom() {
+  clearCloseTimeout()
+  document.body.style.overflow = ''
+  zoomedImg?.remove()
   overlay = null
   zoomedImg = null
   originalImg = null
@@ -27,6 +38,8 @@ function zoomIn(img: HTMLImageElement) {
   if (!overlay) {
     return
   }
+
+  clearCloseTimeout()
 
   // Disable scrolling and get position
   document.body.style.overflow = 'hidden'
@@ -78,33 +91,61 @@ function zoomOut() {
     return
   }
 
+  clearCloseTimeout()
+
+  const activeOverlay = overlay
+  const activeZoomedImg = zoomedImg
+  const activeOriginalImg = originalImg
+
   // Start closing animation
-  zoomedImg.style.transform = ''
-  overlay.style.opacity = '0'
+  activeZoomedImg.style.transform = ''
+  activeOverlay.style.opacity = '0'
   document.body.style.overflow = ''
 
-  // Define cleanup logic
+  // Define cleanup logic bound to this zoom instance
+  let cleaned = false
+  let timeoutId: number | null = null
   const cleanup = () => {
-    if (!zoomedImg) {
+    if (cleaned) {
       return
+    }
+    cleaned = true
+    if (timeoutId !== null) {
+      window.clearTimeout(timeoutId)
+      if (closeTimeoutId === timeoutId) {
+        closeTimeoutId = null
+      }
     }
 
     // Remove zoomed image
-    zoomedImg?.remove()
-    zoomedImg = null
-
-    // Hide overlay
-    if (overlay) {
-      overlay.style.display = 'none'
+    activeZoomedImg.remove()
+    if (zoomedImg === activeZoomedImg) {
+      zoomedImg = null
     }
 
-    // Restore focus
-    originalImg?.focus()
-    originalImg = null
+    // Hide overlay only if still the active overlay and no new zoom replaced it
+    if (overlay === activeOverlay && !zoomedImg) {
+      activeOverlay.style.display = 'none'
+    }
+
+    // Restore focus only if this zoom is still the active one
+    if (originalImg === activeOriginalImg) {
+      activeOriginalImg.focus()
+      originalImg = null
+    }
   }
 
-  // Listen for transition end to cleanup
-  zoomedImg.addEventListener('transitionend', cleanup, { once: true })
+  // Listen for transition end to cleanup, with fallback for reduced-motion / 0s transitions
+  activeZoomedImg.addEventListener('transitionend', cleanup, { once: true })
+  timeoutId = window.setTimeout(cleanup, 350)
+  closeTimeoutId = timeoutId
+}
+
+function handleKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && zoomedImg) {
+    event.preventDefault()
+    zoomOut()
+  }
 }
 
 // Handle click events
@@ -131,5 +172,6 @@ function handleClick(event: MouseEvent) {
 document.addEventListener('astro:page-load', setupOverlay)
 document.addEventListener('astro:before-swap', cleanupZoom)
 document.addEventListener('click', handleClick)
+document.addEventListener('keydown', handleKeydown)
 window.addEventListener('resize', zoomOut)
 </script>

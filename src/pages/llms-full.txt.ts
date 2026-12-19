@@ -10,29 +10,30 @@ export const GET: APIRoute = async ({ site }) => {
 
   const head = [
     `# ${title}`,
+    ...(description ? ['', `> ${description}`] : []),
+    ...(author ? ['', `Author: ${author}.`] : []),
     '',
-    description ? `> ${description}` : '',
-    '',
-    author ? `Author: ${author}.` : '',
-    '',
-  ].filter(Boolean)
+  ]
 
   const body = posts.map((post) => {
     const href = publicPostUrl(post, site)
     const published = post.data.published?.toISOString().slice(0, 10)
-    const tags = post.data.tags?.length ? `Tags: ${post.data.tags.join(', ')}` : ''
+    const meta = [
+      `URL: ${href}`,
+      published ? `Published: ${published}` : null,
+      post.data.tags?.length ? `Tags: ${post.data.tags.join(', ')}` : null,
+    ].filter((line): line is string => line !== null)
+    const content = post.body?.trim() ?? ''
+
     return [
       '---',
       '',
       `## ${post.data.title}`,
       '',
-      `URL: ${href}`,
-      published ? `Published: ${published}` : '',
-      tags,
+      ...meta,
+      ...(content ? ['', content] : []),
       '',
-      post.body?.trim() ?? '',
-      '',
-    ].filter(Boolean).join('\n')
+    ].join('\n')
   })
 
   return new Response([...head, ...body].join('\n'), {
