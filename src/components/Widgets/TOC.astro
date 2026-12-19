@@ -10,6 +10,7 @@ interface Props {
 
 const { currentLang } = getPageInfo(Astro.url.pathname)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
+const tocLabel = currentUI.toc || 'Table of Contents'
 
 const { headings = [] } = Astro.props
 const filteredHeadings = headings.filter(heading => heading.depth >= 1 && heading.depth <= 6)
@@ -26,39 +27,34 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
     id="toc-container"
     class="mb-6 uno-round-border bg-secondary/5 2xl:(fixed left-0 top-44.5 max-w-[min(calc(50vw-38rem),13rem)] border-none bg-secondary/0)"
   >
-    {/* Visually Hidden Focusable Checkbox */}
-    <input
-      type="checkbox"
+    {/* TOC Disclosure Button */}
+    <button
+      type="button"
       id="toc-toggle"
-      class="sr-only"
-      aria-label={currentUI.toc || 'Table of Contents'}
-    />
-    {/* TOC Toggle */}
-    <div class="relative h-12 w-full">
-      <label
-        for="toc-toggle"
-        class="absolute inset-0 flex cursor-pointer items-center 2xl:(static flex c-secondary/60 transition-colors ease-out hover:c-primary)"
-      >
-        {/* Title on Mobile */}
-        <span id="toc-mobile-text">
-          {currentUI.toc}
-        </span>
+      aria-controls="toc-accordion-wrapper"
+      aria-expanded="false"
+      aria-label={tocLabel}
+      class="h-12 w-full flex cursor-pointer items-center rounded 2xl:(mb-1.5 ml-2.5 mt-2.5 h-8 w-8 justify-center c-secondary/60 transition-colors ease-out hover:c-primary)"
+    >
+      {/* Title on Mobile */}
+      <span id="toc-mobile-text">
+        {tocLabel}
+      </span>
 
-        {/* Icon on Desktop */}
-        <TocIcon
-          id="toc-desktop-icon"
-          aria-hidden="true"
-          class="ml-4 hidden aspect-square w-4.2 2xl:(mt-4 block origin-center active:scale-90!)"
-          fill="currentColor"
-        />
-      </label>
-    </div>
+      {/* Icon on Desktop */}
+      <TocIcon
+        id="toc-desktop-icon"
+        aria-hidden="true"
+        class="ml-4 hidden aspect-square w-4.2 2xl:(ml-0 block origin-center active:scale-90!)"
+        fill="currentColor"
+      />
+    </button>
 
     {/* Expandable Content Wrapper with Accordion Animation */}
     <div id="toc-accordion-wrapper">
       <nav
         id="toc-accordion-content"
-        aria-label="Table of Contents"
+        aria-label={tocLabel}
       >
         {/* TOC List */}
         <ul id="toc-links-list">
@@ -101,7 +97,7 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
 #toc-mobile-text {
   --at-apply: 'ml-4 font-semibold 2xl:hidden';
 }
-#toc-toggle:focus-visible + div label {
+#toc-toggle:focus-visible {
   outline: 1.5px solid oklch(var(--un-preset-theme-colors-primary));
   outline-offset: 2px;
 }
@@ -118,9 +114,6 @@ a:target-current {
 }
 
 /* Overflow and Scrollbar */
-#toc-toggle:checked ~ #toc-accordion-wrapper #toc-accordion-content {
-  --at-apply: 'overflow-y-auto 2xl:overflow-hidden';
-}
 #toc-accordion-content {
   --at-apply: 'max-h-59 overflow-hidden pl-4 pr-6 2xl:(max-h-[calc(100vh-27.5rem)] overflow-y-auto scrollbar-hidden)';
   scrollbar-width: thin;
@@ -130,21 +123,32 @@ a:target-current {
   --at-apply: 'hidden';
 }
 
-/* Mobile Initial State */
+/* Accordion Open and Collapsed States */
 #toc-accordion-wrapper {
-  --at-apply: 'grid rows-[0fr]';
+  --at-apply: 'grid rows-[0fr] 2xl:rows-[1fr]';
   transition: grid-template-rows 0.3s ease-in-out;
 }
-#toc-toggle:checked ~ #toc-accordion-wrapper {
+#toc-accordion-wrapper[data-open='true'],
+#toc-toggle[aria-expanded='true'] ~ #toc-accordion-wrapper {
   --at-apply: 'rows-[1fr]';
+  visibility: visible;
+}
+#toc-accordion-wrapper[data-open='false'] {
+  --at-apply: 'rows-[0fr]';
+  visibility: hidden;
+}
+#toc-accordion-wrapper[data-open='true'] #toc-accordion-content,
+#toc-toggle[aria-expanded='true'] ~ #toc-accordion-wrapper #toc-accordion-content {
+  --at-apply: 'overflow-y-auto';
+}
+#toc-accordion-wrapper[data-open='false'] #toc-accordion-content {
+  --at-apply: 'overflow-hidden';
 }
 
-/* Desktop Initial State */
-#toc-accordion-wrapper {
-  --at-apply: '2xl:rows-[1fr]';
-}
-#toc-toggle:checked ~ #toc-accordion-wrapper {
-  --at-apply: '2xl:rows-[0fr]';
+@media (prefers-reduced-motion: reduce) {
+  #toc-accordion-wrapper {
+    transition: none;
+  }
 }
 </style>
 
@@ -153,6 +157,31 @@ const is2xl = window.matchMedia('(min-width: 1536px)')
 
 let ticking = false
 let lastLink: Element | null = null
+let currentTocToggle: HTMLButtonElement | null = null
+let currentTocWrapper: HTMLElement | null = null
+
+function setTocOpen(isOpen: boolean) {
+  if (!currentTocToggle || !currentTocWrapper) {
+    return
+  }
+
+  currentTocToggle.setAttribute('aria-expanded', String(isOpen))
+  currentTocWrapper.dataset.open = String(isOpen)
+  currentTocWrapper.inert = !isOpen
+}
+
+function handleTocToggleClick() {
+  if (!currentTocToggle) {
+    return
+  }
+
+  const isExpanded = currentTocToggle.getAttribute('aria-expanded') === 'true'
+  setTocOpen(!isExpanded)
+}
+
+function handleBreakpointChange(event: MediaQueryListEvent) {
+  setTocOpen(event.matches)
+}
 
 // Find and scroll to the active link
 function scrollToActiveLink() {
@@ -179,10 +208,30 @@ function handleScroll() {
   }
 }
 
-// Initialize scroll listener
-function setupAutoScroll() {
-  ticking = false
+// Cleanup listeners and reset state
+function cleanupTOC() {
+  document.removeEventListener('scroll', handleScroll)
+  currentTocToggle?.removeEventListener('click', handleTocToggleClick)
+  is2xl.removeEventListener('change', handleBreakpointChange)
+  currentTocToggle = null
+  currentTocWrapper = null
   lastLink = null
+  ticking = false
+}
+
+// Initialize disclosure state, breakpoint sync, and scroll listener
+function setupTOC() {
+  cleanupTOC()
+
+  const tocToggle = document.getElementById('toc-toggle')
+  const tocWrapper = document.getElementById('toc-accordion-wrapper')
+  if (tocToggle instanceof HTMLButtonElement && tocWrapper instanceof HTMLElement) {
+    currentTocToggle = tocToggle
+    currentTocWrapper = tocWrapper
+    setTocOpen(is2xl.matches)
+    currentTocToggle.addEventListener('click', handleTocToggleClick)
+    is2xl.addEventListener('change', handleBreakpointChange)
+  }
 
   const tocList = document.getElementById('toc-links-list')
   if (!tocList || !CSS.supports('selector(:target-current)')) {
@@ -192,12 +241,6 @@ function setupAutoScroll() {
   document.addEventListener('scroll', handleScroll, { passive: true })
 }
 
-// Cleanup listener and reset state
-function cleanupAutoScroll() {
-  document.removeEventListener('scroll', handleScroll)
-  lastLink = null
-}
-
-document.addEventListener('astro:page-load', setupAutoScroll)
-document.addEventListener('astro:before-swap', cleanupAutoScroll)
+document.addEventListener('astro:page-load', setupTOC)
+document.addEventListener('astro:before-swap', cleanupTOC)
 </script>
