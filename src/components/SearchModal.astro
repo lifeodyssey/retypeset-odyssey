@@ -1,8 +1,10 @@
 ---
 import { base } from '@/config'
 import { ui } from '@/i18n/ui'
+import { normalizeBase } from '@/utils/base'
 import { getPageInfo } from '@/utils/page'
 
+const normalizedBase = normalizeBase(base)
 const { currentLang } = getPageInfo(Astro.url.pathname)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 
@@ -36,7 +38,7 @@ const closeLabel = closeLabels[currentLang] ?? closeLabels.en
     <div
       id="search-container"
       class="modal-results"
-      data-base={base}
+      data-base={normalizedBase}
       data-placeholder={inputPlaceholder}
       data-no-results={currentUI.searchNoResults}
       data-results-found={currentUI.searchResultsFound}
@@ -55,8 +57,10 @@ function loadPagefindAssets(basePath: string): Promise<void> {
     return pagefindAssetsPromise
   }
 
+  const normalizedBase = basePath.trim().replace(/\/+$/, '')
+
   pagefindAssetsPromise = new Promise<void>((resolve, reject) => {
-    const cssHref = `${basePath}/pagefind/pagefind-ui.css`
+    const cssHref = `${normalizedBase}/pagefind/pagefind-ui.css`
     if (!document.querySelector(`link[href="${cssHref}"]`)) {
       const link = document.createElement('link')
       link.rel = 'stylesheet'
@@ -64,7 +68,7 @@ function loadPagefindAssets(basePath: string): Promise<void> {
       document.head.appendChild(link)
     }
 
-    const scriptSrc = `${basePath}/pagefind/pagefind-ui.js`
+    const scriptSrc = `${normalizedBase}/pagefind/pagefind-ui.js`
     const existingScript = document.querySelector(`script[src="${scriptSrc}"]`) as HTMLScriptElement | null
     if (existingScript) {
       if (typeof (window as any).PagefindUI !== 'undefined') {
@@ -72,7 +76,11 @@ function loadPagefindAssets(basePath: string): Promise<void> {
       }
       else {
         existingScript.addEventListener('load', () => resolve(), { once: true })
-        existingScript.addEventListener('error', () => reject(new Error('Failed to load Pagefind UI')), { once: true })
+        existingScript.addEventListener('error', () => {
+          pagefindAssetsPromise = null
+          existingScript.remove()
+          reject(new Error('Failed to load Pagefind UI'))
+        }, { once: true })
       }
       return
     }
@@ -83,6 +91,7 @@ function loadPagefindAssets(basePath: string): Promise<void> {
     script.onload = () => resolve()
     script.onerror = () => {
       pagefindAssetsPromise = null
+      script.remove()
       reject(new Error('Failed to load Pagefind UI'))
     }
     document.head.appendChild(script)

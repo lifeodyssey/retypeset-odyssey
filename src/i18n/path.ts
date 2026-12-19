@@ -1,6 +1,9 @@
 import type { Language } from '@/i18n/config'
-import { allLocales, base, defaultLocale } from '@/config'
+import { allLocales, defaultLocale, base as rawBase } from '@/config'
 import { getLangFromPath, getNextGlobalLang } from '@/i18n/lang'
+import { normalizeBase } from '@/utils/base'
+
+const base = normalizeBase(rawBase)
 
 function stripLeadingLang(path: string, lang: Language): string {
   const normalized = path.replace(/^\/+/, '')

@@ -60,18 +60,25 @@ async function setupTweetEmbeds() {
   })
 
   // Reuse already-loaded Twitter widgets script when navigating via View Transitions
-  const twttr = (window as unknown as { twttr?: { widgets?: { load?: () => void } } }).twttr
+  const getTwttr = () => (window as unknown as { twttr?: { widgets?: { load?: () => void } } }).twttr
+  const twttr = getTwttr()
   if (twttr?.widgets?.load) {
     twttr.widgets.load()
     return
   }
 
-  if (!document.querySelector('script[src="https://platform.twitter.com/widgets.js"]')) {
-    const script = document.createElement('script')
-    script.src = 'https://platform.twitter.com/widgets.js'
-    script.async = true
-    document.head.appendChild(script)
+  const existingScript = document.querySelector<HTMLScriptElement>('script[src="https://platform.twitter.com/widgets.js"]')
+  if (existingScript) {
+    existingScript.addEventListener('load', () => {
+      getTwttr()?.widgets?.load?.()
+    }, { once: true })
+    return
   }
+
+  const script = document.createElement('script')
+  script.src = 'https://platform.twitter.com/widgets.js'
+  script.async = true
+  document.head.appendChild(script)
 }
 
 // Initialize all media embeds

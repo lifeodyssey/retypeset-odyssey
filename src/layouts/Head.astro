@@ -5,6 +5,7 @@ import katexCSS from 'katex/dist/katex.min.css?url'
 import { allLocales, base, defaultLocale, themeConfig } from '@/config'
 import { langMap } from '@/i18n/config'
 import { ui } from '@/i18n/ui'
+import { withBase } from '@/utils/base'
 import { getPageInfo, is404Page, shouldNoindex } from '@/utils/page'
 import {
   getAlternatePath,
@@ -77,10 +78,10 @@ const defaultAlternatePath = is404
 const rssFeedHref = getLocalizedPath('/rss.xml')
 const atomFeedHref = getLocalizedPath('/atom.xml')
 const pageImage = postSlug
-  ? new URL(`${base}/og/${postSlug}.png`, themeConfig.site.url)
+  ? new URL(withBase(`/og/${postSlug}.png`, base), themeConfig.site.url)
   : apiflashKey
     ? `https://api.apiflash.com/v1/urltoimage?access_key=${apiflashKey}&url=${canonicalUrl}&format=png&width=1500&height=788&ttl=259200&wait_until=network_idle&no_tracking=true`
-    : new URL(`${base}/og/site.png`, themeConfig.site.url)
+    : new URL(withBase('/og/site.png', base), themeConfig.site.url)
 
 const siteRoot = new URL(getSiteRootPath(), themeConfig.site.url)
 const authorUrl = new URL(getAlternatePath('/about', defaultLocale, defaultLocale), themeConfig.site.url)
@@ -186,9 +187,9 @@ const jsonLd = serializeJsonLd({
 <!-- Basic Info -->
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-{favicon.toLowerCase().endsWith('.svg') && <link rel="icon" type="image/svg+xml" href={`${base}${favicon}`} />}
-{favicon.toLowerCase().endsWith('.png') && <link rel="icon" type="image/png" href={`${base}${favicon}`} />}
-{favicon.toLowerCase().endsWith('.ico') && <link rel="icon" type="image/x-icon" href={`${base}${favicon}`} />}
+{favicon.toLowerCase().endsWith('.svg') && <link rel="icon" type="image/svg+xml" href={withBase(favicon, base)} />}
+{favicon.toLowerCase().endsWith('.png') && <link rel="icon" type="image/png" href={withBase(favicon, base)} />}
+{favicon.toLowerCase().endsWith('.ico') && <link rel="icon" type="image/x-icon" href={withBase(favicon, base)} />}
 <title>{pageTitle}</title>
 <meta name="description" content={pageDescription} />
 {noindex && <meta name="robots" content="noindex, follow" />}
@@ -197,11 +198,11 @@ const jsonLd = serializeJsonLd({
 <meta name="theme-color" content={metaTheme} />
 
 <!-- Preload -->
-<link rel="preload" href={`${base}/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2`} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={`${base}/fonts/Snell-Black-SF.woff2`} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={`${base}/fonts/Snell-Bold-SF.woff2`} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={`${base}/fonts/STIX-VF.woff2`} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={`${base}/fonts/STIX-Italic-VF.woff2`} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={withBase('/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2', base)} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={withBase('/fonts/Snell-Black-SF.woff2', base)} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={withBase('/fonts/Snell-Bold-SF.woff2', base)} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={withBase('/fonts/STIX-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={withBase('/fonts/STIX-Italic-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
 {katexEnabled && (
   <>
     <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />
@@ -211,7 +212,7 @@ const jsonLd = serializeJsonLd({
 
 <!-- Site Links -->
 {!is404 && <link rel="canonical" href={canonicalUrl} />}
-<link rel="sitemap" href={`${base}/sitemap-index.xml`} />
+<link rel="sitemap" href={withBase('/sitemap-index.xml', base)} />
 <link rel="alternate" href={rssFeedHref} type="application/rss+xml" title="RSS Feed" />
 <link rel="alternate" href={atomFeedHref} type="application/atom+xml" title="Atom Feed" />
 {alternateLinks.map(({ lang, href }) => (

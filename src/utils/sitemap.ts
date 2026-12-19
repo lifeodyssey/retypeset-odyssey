@@ -1,3 +1,5 @@
+import { normalizeBase } from './base'
+
 /**
  * Sitemap inclusion rules for @astrojs/sitemap.
  *
@@ -18,14 +20,17 @@ export function shouldIncludeInSitemap(
     path = page
   }
 
-  const normalizedBase = base === '/' ? '' : base.replace(/\/+$/, '')
+  const normalizedBase = normalizeBase(base)
   if (normalizedBase && (path === normalizedBase || path.startsWith(`${normalizedBase}/`))) {
     path = path.slice(normalizedBase.length) || '/'
   }
 
   path = path.replace(/\/+$/, '') || '/'
 
-  if (/(?:^|\/)(?:search|404)$/.test(path)) {
+  const localeAlt = moreLocales.map(escapeRegExp).join('|')
+  const localePrefix = localeAlt ? `(?:/(?:${localeAlt}))?` : ''
+
+  if (new RegExp(`^${localePrefix}/(?:search|404)$`).test(path)) {
     return false
   }
 
@@ -37,7 +42,6 @@ export function shouldIncludeInSitemap(
     return false
   }
 
-  const localeAlt = moreLocales.map(escapeRegExp).join('|')
   if (localeAlt && new RegExp(`^/(?:${localeAlt})/\\d+$`).test(path)) {
     return false
   }

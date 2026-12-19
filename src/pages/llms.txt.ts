@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro'
 import { base, themeConfig } from '@/config'
+import { withBase } from '@/utils/base'
 import { getPostDescription } from '@/utils/description'
 import { getLlmsPosts, publicPostUrl } from '@/utils/llms'
 
@@ -12,7 +13,7 @@ export const GET: APIRoute = async ({ site }) => {
 
   const metaLines = [
     author ? `Author: ${author}.` : null,
-    site ? `Full text for LLMs: ${new URL(`${base}/llms-full.txt`, site).href}` : null,
+    site ? `Full text for LLMs: ${new URL(withBase('/llms-full.txt', base), site).href}` : null,
   ].filter((line): line is string => line !== null)
 
   const lines = [
