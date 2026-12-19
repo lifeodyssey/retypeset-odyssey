@@ -58,6 +58,7 @@
     "test:static-assets": "tsx --test tests/static-assets.node.ts",
     "test:config-schema": "tsx --test tests/config-schema.node.ts",
     "test:prefetch": "tsx --test tests/prefetch.node.ts",
+    "test:analytics-partytown": "tsx --test tests/analytics-partytown.node.ts",
     "test:footer-output": "tsx --test tests/footer-output.node.ts"
   },
   "dependencies": {
