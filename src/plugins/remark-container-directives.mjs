@@ -18,30 +18,35 @@ function getLabelText(node) {
 
 // Admonition Blocks
 function createAdmonition(node, type, title) {
-  const titleSpan = `<span class="admonition-title">${title}</span>`
-
   node.data ??= {}
   node.data.hName = 'blockquote'
   node.data.hProperties = {
-    className: `admonition-${type}`,
+    className: [`admonition-${type}`],
   }
 
   node.children.unshift({
-    type: 'html',
-    value: titleSpan,
+    type: 'paragraph',
+    data: {
+      hName: 'span',
+      hProperties: {
+        className: ['admonition-title'],
+      },
+    },
+    children: [{ type: 'text', value: title }],
   })
 }
 
 // Collapsible Sections
 function createFoldSection(node, title) {
-  const summary = `<summary>${title}</summary>`
-
   node.data ??= {}
   node.data.hName = 'details'
 
   node.children.unshift({
-    type: 'html',
-    value: summary,
+    type: 'paragraph',
+    data: {
+      hName: 'summary',
+    },
+    children: [{ type: 'text', value: title }],
   })
 }
 
@@ -67,7 +72,7 @@ export function remarkContainerDirectives() {
       const labelNode = node.children?.[0]
 
       // Admonition Blocks
-      if (admonitionTypes[type]) {
+      if (Object.hasOwn(admonitionTypes, type)) {
         // Optional [title] for admonitions
         let title = admonitionTypes[type]
 
@@ -121,11 +126,10 @@ export function remarkContainerDirectives() {
       }
 
       const type = match[1].toLowerCase()
-      const title = admonitionTypes[type]
-
-      if (!title) {
+      if (!Object.hasOwn(admonitionTypes, type)) {
         return
       }
+      const title = admonitionTypes[type]
 
       firstTextNode.value = firstTextNode.value.substring(match[0].length)
 
