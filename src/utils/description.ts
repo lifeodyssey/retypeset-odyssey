@@ -5,7 +5,12 @@ import { defaultLocale } from '@/config'
 
 type ExcerptScene = 'list' | 'meta' | 'og' | 'feed'
 
-const markdownParser = new MarkdownIt()
+export interface ListDescription {
+  content: string
+  isHtml: boolean
+}
+
+const markdownParser = new MarkdownIt({ html: false })
 const excerptLengths: Record<ExcerptScene, { cjk: number, other: number }> = {
   list: {
     cjk: 120,
@@ -129,8 +134,20 @@ function stripTemporalLeadins(markdown: string): string {
   return blocks.join('\n\n')
 }
 
+const htmlEscapeMap: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  '\'': '&#39;',
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, char => htmlEscapeMap[char])
+}
+
 // Generates post description from existing description or content
-interface DescribableEntry {
+export interface DescribableEntry {
   data: {
     description?: string
     lang?: string
@@ -138,10 +155,73 @@ interface DescribableEntry {
   body?: string
 }
 
-function getEntryDescription(
+const moreMarkerRegex = /<!--\s*more\s*-->/i
+
+function renderMarkdownExcerptSource(markdown: string): string {
+  const cleanContent = markdown
+    .replace(/<!--[\s\S]*?-->/g, '') // Remove remaining HTML comments
+    .replace(/```[\s\S]*?```/g, '') // Remove code blocks
+    .replace(/^\s*#{1,6}\s+\S.*$/gm, '') // Remove Markdown headings
+    .replace(/^\s*::.*$/gm, '') // Remove directive containers
+    .replace(/^\s*>\s*\[!.*\]$/gm, '') // Remove GitHub admonition markers
+    .replace(/\n{2,}/g, '\n\n') // Normalize newlines
+
+  return markdownParser.render(cleanContent)
+}
+
+/**
+ * Generates a list-view description that explicitly distinguishes safe
+ * Markdown-rendered HTML (`<!-- more -->` excerpts produced with
+ * `markdown-it` `{ html: false }`) from plain text (frontmatter
+ * `description` or truncated fallback excerpts).
+ */
+export function getEntryListDescription(
+  entry: DescribableEntry,
+): ListDescription {
+  const lang = (entry.data.lang || defaultLocale) as Language
+
+  if (entry.data.description) {
+    return {
+      content: entry.data.description,
+      isHtml: false,
+    }
+  }
+
+  const rawContent = entry.body || ''
+  const moreMatch = rawContent.match(moreMarkerRegex)
+  const moreIndex = moreMatch?.index
+
+  const contentToProcess = moreMatch && moreIndex !== undefined
+    ? rawContent.substring(0, moreIndex)
+    : rawContent
+
+  const renderedContent = renderMarkdownExcerptSource(contentToProcess)
+
+  if (moreIndex !== undefined) {
+    return {
+      content: renderedContent,
+      isHtml: true,
+    }
+  }
+
+  return {
+    content: getExcerpt(renderedContent, lang, 'list'),
+    isHtml: false,
+  }
+}
+
+export function getEntryDescription(
   entry: DescribableEntry,
   scene: ExcerptScene,
 ): string {
+  if (scene === 'list') {
+    const { content, isHtml } = getEntryListDescription(entry)
+    if (isHtml) {
+      return content
+    }
+    return content ? `<p>${escapeHtml(content)}</p>` : ''
+  }
+
   const lang = (entry.data.lang || defaultLocale) as Language
 
   if (entry.data.description) {
@@ -154,7 +234,6 @@ function getEntryDescription(
   const rawContent = entry.body || ''
 
   // Check for <!-- more --> marker (Hexo-style excerpt boundary)
-  const moreMarkerRegex = /<!--\s*more\s*-->/i
   const moreMatch = rawContent.match(moreMarkerRegex)
   const moreIndex = moreMatch?.index
 
@@ -164,42 +243,38 @@ function getEntryDescription(
     contentToProcess = rawContent.substring(0, moreIndex)
   }
 
-  if (scene !== 'list') {
-    let withoutLeadins = stripTemporalLeadins(contentToProcess)
-    if (!withoutLeadins.trim() && moreMatch && moreIndex !== undefined) {
-      withoutLeadins = stripTemporalLeadins(
-        rawContent.substring(moreIndex + moreMatch[0].length),
-      )
-    }
-    if (withoutLeadins.trim()) {
-      contentToProcess = withoutLeadins
-    }
+  let withoutLeadins = stripTemporalLeadins(contentToProcess)
+  if (!withoutLeadins.trim() && moreMatch && moreIndex !== undefined) {
+    withoutLeadins = stripTemporalLeadins(
+      rawContent.substring(moreIndex + moreMatch[0].length),
+    )
+  }
+  if (withoutLeadins.trim()) {
+    contentToProcess = withoutLeadins
   }
 
-  const cleanContent = contentToProcess
-    .replace(/<!--[\s\S]*?-->/g, '') // Remove remaining HTML comments
-    .replace(/```[\s\S]*?```/g, '') // Remove code blocks
-    .replace(/^\s*#{1,6}\s+\S.*$/gm, '') // Remove Markdown headings
-    .replace(/^\s*::.*$/gm, '') // Remove directive containers
-    .replace(/^\s*>\s*\[!.*\]$/gm, '') // Remove GitHub admonition markers
-    .replace(/\n{2,}/g, '\n\n') // Normalize newlines
+  const renderedContent = renderMarkdownExcerptSource(contentToProcess)
 
-  const renderedContent = markdownParser.render(cleanContent)
-
-  // For 'list' scene with an explicit <!-- more --> marker, return the
-  // *rendered HTML* (not stripped text) so blockquotes, lists, and
-  // paragraphs keep their structure on the homepage post list. The
-  // consumer (PostList / NoteList / JournalList) injects this via
-  // `<Fragment set:html={…} />` inside a `heti` typography wrapper.
-  // Other scenes (og, meta, feed) still receive plain text because they
-  // feed single-line metadata / RSS where HTML would leak through as raw
-  // tags.
-  if (scene === 'list' && moreIndex !== undefined) {
-    return renderedContent
-  }
-
-  // Otherwise, apply truncation
+  // Apply truncation for meta, og, and feed scenes
   return getExcerpt(renderedContent, lang, scene)
+}
+
+export function getPostListDescription(
+  post: CollectionEntry<'posts'>,
+): ListDescription {
+  return getEntryListDescription(post)
+}
+
+export function getNoteListDescription(
+  note: CollectionEntry<'notes'>,
+): ListDescription {
+  return getEntryListDescription(note)
+}
+
+export function getJournalListDescription(
+  journal: CollectionEntry<'journals'>,
+): ListDescription {
+  return getEntryListDescription(journal)
 }
 
 export function getPostDescription(

@@ -3,8 +3,8 @@ import type { Language } from '@/i18n/config'
 import type { Journal } from '@/types'
 import PostDate from '@/components/PostDate.astro'
 import { getJournalPath } from '@/i18n/path'
-import { getJournalDescription } from '@/utils/description'
 import { getJournalSlug } from '@/utils/content'
+import { getJournalListDescription } from '@/utils/description'
 
 export interface Props {
   journals: Journal[]
@@ -17,6 +17,7 @@ const { journals, lang } = Astro.props
 <ul>
   {journals.map((journal) => {
     const slug = getJournalSlug(journal)
+    const description = getJournalListDescription(journal)
 
     return (
       <li class="mb-5.5 lg:mb-7.5">
@@ -47,8 +48,10 @@ const { journals, lang } = Astro.props
 
         {/* journal description */}
         <div class="heti hidden lg:block">
-          {/* Pre-`<!-- more -->` excerpt rendered as raw markdown HTML. */}
-          <Fragment set:html={getJournalDescription(journal, 'list')} />
+          {/* Only pre-`<!-- more -->` Markdown HTML uses set:html; plain text renders escaped inside <p>. */}
+          {description.isHtml
+            ? <Fragment set:html={description.content} />
+            : description.content && <p>{description.content}</p>}
         </div>
       </li>
     )

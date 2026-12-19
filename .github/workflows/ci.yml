@@ -39,6 +39,9 @@ jobs:
       - name: Test consumer prefetch configuration
         run: pnpm test:prefetch
 
+      - name: Test description excerpt escaping
+        run: pnpm test:description
+
       - name: Build
         run: pnpm build
 

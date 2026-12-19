@@ -3,8 +3,8 @@ import type { Language } from '@/i18n/config'
 import type { Note } from '@/types'
 import PostDate from '@/components/PostDate.astro'
 import { getNotePath } from '@/i18n/path'
-import { getNoteDescription } from '@/utils/description'
 import { getNoteSlug } from '@/utils/content'
+import { getNoteListDescription } from '@/utils/description'
 
 export interface Props {
   notes: Note[]
@@ -17,6 +17,7 @@ const { notes, lang } = Astro.props
 <ul>
   {notes.map((note) => {
     const slug = getNoteSlug(note)
+    const description = getNoteListDescription(note)
 
     return (
       <li class="mb-5.5 lg:mb-7.5">
@@ -47,8 +48,10 @@ const { notes, lang } = Astro.props
 
         {/* note description */}
         <div class="heti hidden lg:block">
-          {/* Pre-`<!-- more -->` excerpt rendered as raw markdown HTML. */}
-          <Fragment set:html={getNoteDescription(note, 'list')} />
+          {/* Only pre-`<!-- more -->` Markdown HTML uses set:html; plain text renders escaped inside <p>. */}
+          {description.isHtml
+            ? <Fragment set:html={description.content} />
+            : description.content && <p>{description.content}</p>}
         </div>
       </li>
     )
