@@ -65,7 +65,7 @@ const skipToContentLabel = skipToContentLabels[currentLang] ?? skipToContentLabe
   <Head {postTitle} {postDescription} {postSlug} {supportedLangs} {article} />
   {/*
     Body acts as the mobile content column (centered max-width with padding).
-    On mobile body is a flex column; the rail aside's children flatten into
+    On mobile body is a flex column; the rail container's children flatten into
     body via `display: contents` and pick up `order:N` to match legacy mobile
     layout: Header → Navbar → main → Footer (Button is `position: absolute`
     so order is moot).
@@ -85,15 +85,12 @@ const skipToContentLabel = skipToContentLabels[currentLang] ?? skipToContentLabe
     <a href="#main-content" class="skip-link">
       {skipToContentLabel}
     </a>
-    <aside
-      class="lg:uno-desktop-rail max-lg:contents"
-      aria-label="Site chrome"
-    >
+    <div class="lg:uno-desktop-rail max-lg:contents">
       <Header />
       <Navbar />
       <Button supportedLangs={supportedLangs} />
       <Footer />
-    </aside>
+    </div>
     <div
       class:list={[
         'order-3 lg:order-none min-w-0',

@@ -9,9 +9,11 @@ import { getNoteDescription } from '@/utils/description'
 export interface Props {
   notes: Note[]
   lang: Language
+  headingLevel?: 'h2' | 'h3' | 'h4'
 }
 
-const { notes, lang } = Astro.props
+const { notes, lang, headingLevel = 'h2' } = Astro.props
+const HeadingTag = headingLevel
 ---
 
 <ul>
@@ -22,7 +24,7 @@ const { notes, lang } = Astro.props
     return (
       <li class="mb-5.5 border-b border-secondary/10 pb-5.5 last:mb-0 lg:(mb-6.5 pb-6.5) last:border-b-0 last:pb-0">
         {/* note title */}
-        <h3 class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
+        <HeadingTag class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
           <a
             class="text-4.15 leading-snug lg:text-4.5 cjk:tracking-wide"
             href={getNotePath(slug, lang)}
@@ -31,7 +33,7 @@ const { notes, lang } = Astro.props
           >
             {note.data.title}
           </a>
-        </h3>
+        </HeadingTag>
 
         {/* note time */}
         <div

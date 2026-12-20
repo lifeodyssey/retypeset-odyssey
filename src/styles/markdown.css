@@ -145,8 +145,8 @@ html.dark .heti pre span {
 }
 
 /* Tables */
-.heti :where(table) {
-  --at-apply: 'my-6 box-border block max-w-full overflow-x-auto pb-1.5';
+.heti .table-scroll-wrapper {
+  --at-apply: 'my-6 box-border max-w-full overflow-x-auto pb-1.5';
   scrollbar-width: thin;
   scrollbar-color: oklch(var(--un-preset-theme-colors-secondary) / 0.25) transparent;
   background:
@@ -155,18 +155,24 @@ html.dark .heti pre span {
     radial-gradient(farthest-side at 0 50%, oklch(var(--un-preset-theme-colors-primary) / 0.14), transparent) left center / 12px 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, oklch(var(--un-preset-theme-colors-primary) / 0.14), transparent) right center / 12px 100% no-repeat scroll;
 }
-.heti :where(table)::-webkit-scrollbar {
+.heti .table-scroll-wrapper::-webkit-scrollbar {
   height: 5px;
 }
-.heti :where(table)::-webkit-scrollbar-track {
+.heti .table-scroll-wrapper::-webkit-scrollbar-track {
   background: transparent;
 }
-.heti :where(table)::-webkit-scrollbar-thumb {
+.heti .table-scroll-wrapper::-webkit-scrollbar-thumb {
   background: oklch(var(--un-preset-theme-colors-secondary) / 0.25);
   border-radius: 9999px;
 }
-.heti :where(table):hover {
+.heti .table-scroll-wrapper:hover {
   scrollbar-color: oklch(var(--un-preset-theme-colors-secondary) / 0.4) transparent;
+}
+.heti :where(table) {
+  --at-apply: 'my-6 box-border';
+}
+.heti .table-scroll-wrapper > table {
+  --at-apply: 'my-0';
 }
 .heti :where(th, td) {
   --at-apply: 'border-b border-b-secondary/25 px-3 pb-1.5';
@@ -183,10 +189,10 @@ html.dark .heti pre span {
 .heti tr:last-child :where(td) {
   --at-apply: 'border-b-0';
 }
-.heti :is(h1, h2, h3, h4, h5, h6, table) + table {
+.heti :is(h1, h2, h3, h4, h5, h6, .table-scroll-wrapper, table) + :is(.table-scroll-wrapper, table) {
   --at-apply: 'mt-4';
 }
-.heti table:has(+ table) {
+.heti :is(.table-scroll-wrapper, table):has(+ :is(.table-scroll-wrapper, table)) {
   --at-apply: 'mb-4';
 }
 
