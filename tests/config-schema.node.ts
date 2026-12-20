@@ -69,7 +69,7 @@ test('omitted and empty optional groups populate every nested default', () => {
       worksFor: '',
       sameAs: [],
     },
-    llms: { featured: [] },
+    llms: { featured: [], recentCount: 10 },
   })
   assert.deepEqual(config.preload, {
     imageHostURL: '',
