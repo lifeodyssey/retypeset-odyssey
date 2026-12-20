@@ -1,4 +1,63 @@
+import { parse } from 'node-html-parser'
 import { visit } from 'unist-util-visit'
+
+const RAW_HTML_TOKEN_RE = /<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi
+
+function hasAttribute(attributes, attrName) {
+  const target = attrName.toLowerCase()
+  return Object.entries(attributes).some(
+    ([key, value]) => key.toLowerCase() === target && value !== undefined && value !== null && value !== '',
+  )
+}
+
+function applyImageLoadingAttributes(imgNode, isLeadImage) {
+  imgNode.properties ??= {}
+  const properties = imgNode.properties
+
+  if (!hasAttribute(properties, 'loading')) {
+    properties.loading = isLeadImage ? 'eager' : 'lazy'
+  }
+
+  if (isLeadImage && !hasAttribute(properties, 'fetchpriority')) {
+    properties.fetchpriority = 'high'
+  }
+
+  if (!hasAttribute(properties, 'decoding')) {
+    properties.decoding = 'async'
+  }
+}
+
+function applyRawHtmlImageAttributes(rawHtml, getNextIsLeadImage) {
+  if (!/<img\b/i.test(rawHtml)) {
+    return rawHtml
+  }
+
+  return rawHtml.replace(RAW_HTML_TOKEN_RE, (token) => {
+    if (!/^<img\b/i.test(token)) {
+      return token
+    }
+
+    const isLeadImage = getNextIsLeadImage()
+    const img = parse(token).querySelector('img')
+    if (!img) {
+      return token
+    }
+
+    if (!hasAttribute(img.attributes, 'loading')) {
+      img.setAttribute('loading', isLeadImage ? 'eager' : 'lazy')
+    }
+
+    if (isLeadImage && !hasAttribute(img.attributes, 'fetchpriority')) {
+      img.setAttribute('fetchpriority', 'high')
+    }
+
+    if (!hasAttribute(img.attributes, 'decoding')) {
+      img.setAttribute('decoding', 'async')
+    }
+
+    return img.toString()
+  })
+}
 
 function createFigure(imgNode, isInGallery = false) {
   const altText = imgNode.properties?.alt
@@ -72,6 +131,19 @@ export function rehypeImageProcessor() {
 
       // Multiple images: unwrap in non-gallery containers
       parent.children.splice(index, 1, ...imgNodes)
+    })
+
+    // Apply LCP-aware loading and decoding attributes to every <img> in document order
+    let imageIndex = 0
+    const nextIsLeadImage = () => imageIndex++ === 0
+
+    visit(tree, (node) => {
+      if (node.type === 'element' && node.tagName === 'img') {
+        applyImageLoadingAttributes(node, nextIsLeadImage())
+      }
+      else if (node.type === 'raw' && typeof node.value === 'string') {
+        node.value = applyRawHtmlImageAttributes(node.value, nextIsLeadImage)
+      }
     })
   }
 }

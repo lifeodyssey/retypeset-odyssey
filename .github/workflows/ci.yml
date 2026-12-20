@@ -54,6 +54,9 @@ jobs:
       - name: Test excerpt description sanitizer
         run: pnpm test:description
 
+      - name: Test Markdown image loading attributes
+        run: pnpm test:image-processor
+
       - name: Test OG draft filtering and persistent cache
         run: pnpm test:og
 
