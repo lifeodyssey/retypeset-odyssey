@@ -105,8 +105,6 @@ seo:
   follow:
     feedID: ''
     userID: ''
-  # ApiFlash access key (https://apiflash.com/) for generating OG screenshots.
-  apiflashKey: ''
   # Author entity for JSON-LD Person. `name` overrides site.author; `image`
   # may be site-relative; alumniOf/worksFor take plain organization names.
   person:

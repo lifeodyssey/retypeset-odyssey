@@ -125,6 +125,8 @@ export const ThemeConfigSchema = z.object({
           userID: z.string().optional().default(''),
         })
         .prefault({}),
+      // Deprecated and ignored: kept for backward-compatible parsing of existing
+      // consumer YAML files; never emitted into HTML or client bundles.
       apiflashKey: z.string().optional().default(''),
       person: z
         .object({

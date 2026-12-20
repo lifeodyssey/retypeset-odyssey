@@ -92,7 +92,7 @@ Providers: `giscus` (`repo`, `repoId`, `category`, `categoryId`, `mapping`,
 ### `seo` (optional)
 `twitterID`; `verification.{google,bing,yandex,baidu}`; `googleAnalyticsID`
 (G-XXXXXXXXXX, not UA-*); `umamiAnalyticsID`; `cloudflareAnalyticsToken`;
-`follow.{feedID,userID}`; `apiflashKey`;
+`follow.{feedID,userID}`;
 `person.{name,alternateName[],description,jobTitle,email,image,knowsAbout[],alumniOf[],worksFor,sameAs[]}`
 (JSON-LD Person; `name` overrides `site.author`, `image` may be site-relative);
 `llms.featured` (array of post slugs; empty = all default-locale posts in
