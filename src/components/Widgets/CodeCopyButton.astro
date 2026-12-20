@@ -1,5 +1,72 @@
+---
+import { ui } from '@/i18n/ui'
+import { getPageInfo } from '@/utils/page'
+
+const { currentLang } = getPageInfo(Astro.url.pathname)
+const currentUI = ui[currentLang as keyof typeof ui] ?? ui.en
+const copyLabel = currentUI.copyCode ?? ui.en.copyCode ?? 'Copy code'
+const copiedLabel = currentUI.codeCopied ?? ui.en.codeCopied ?? 'Code copied to clipboard'
+const copyFailedLabel = currentUI.codeCopyFailed ?? ui.en.codeCopyFailed ?? 'Failed to copy code'
+---
+
+<div
+  id="code-copy-status"
+  class="sr-only"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+  data-copy-label={copyLabel}
+  data-copied-label={copiedLabel}
+  data-copy-failed-label={copyFailedLabel}
+></div>
+
 <script>
 const timeoutMap = new WeakMap<Element, number>()
+const originalLabelMap = new WeakMap<Element, string>()
+let announceRafId: number | null = null
+let statusResetTimeoutId: number | null = null
+
+function announceCopyStatus(
+  statusRegion: HTMLElement | null,
+  message: string,
+  isError = false,
+) {
+  if (!statusRegion) {
+    return
+  }
+
+  if (announceRafId !== null) {
+    window.cancelAnimationFrame(announceRafId)
+    announceRafId = null
+  }
+
+  if (statusResetTimeoutId !== null) {
+    window.clearTimeout(statusResetTimeoutId)
+    statusResetTimeoutId = null
+  }
+
+  statusRegion.setAttribute('role', isError ? 'alert' : 'status')
+  statusRegion.setAttribute('aria-live', isError ? 'assertive' : 'polite')
+  statusRegion.textContent = ''
+
+  announceRafId = window.requestAnimationFrame(() => {
+    if (statusRegion.isConnected) {
+      statusRegion.textContent = message
+    }
+    announceRafId = null
+  })
+
+  if (isError) {
+    statusResetTimeoutId = window.setTimeout(() => {
+      if (statusRegion.isConnected) {
+        statusRegion.setAttribute('role', 'status')
+        statusRegion.setAttribute('aria-live', 'polite')
+        statusRegion.textContent = ''
+      }
+      statusResetTimeoutId = null
+    }, 3000)
+  }
+}
 
 async function handleCodeCopyClick(e: MouseEvent) {
   if (!(e.target instanceof Element)) {
@@ -16,27 +83,43 @@ async function handleCodeCopyClick(e: MouseEvent) {
     return
   }
 
+  const statusRegion = document.getElementById('code-copy-status')
+  const defaultCopyLabel = statusRegion?.dataset.copyLabel || 'Copy code'
+  const copiedLabel = statusRegion?.dataset.copiedLabel || 'Code copied to clipboard'
+  const copyFailedLabel = statusRegion?.dataset.copyFailedLabel || 'Failed to copy code'
+
+  if (!originalLabelMap.has(button)) {
+    originalLabelMap.set(button, button.getAttribute('aria-label') || defaultCopyLabel)
+  }
+
   // Copy text to clipboard
   try {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+      throw new Error('Clipboard API is not available')
+    }
     await navigator.clipboard.writeText(text)
   }
   catch (error) {
     console.error('[CodeCopyButton] Failed to copy:', error)
+    announceCopyStatus(statusRegion, copyFailedLabel, true)
     return
   }
 
-  // Add copied state
+  // Add copied state and update accessible label
   button.classList.add('copied')
+  button.setAttribute('aria-label', copiedLabel)
+  announceCopyStatus(statusRegion, copiedLabel, false)
 
   // Clear existing timeout to prevent state flickering
   const existingTimeout = timeoutMap.get(button)
   if (existingTimeout) {
-    clearTimeout(existingTimeout)
+    window.clearTimeout(existingTimeout)
   }
 
   // Reset state after 1.5s
   const timeoutId = window.setTimeout(() => {
     button.classList.remove('copied')
+    button.setAttribute('aria-label', originalLabelMap.get(button) || defaultCopyLabel)
     timeoutMap.delete(button)
   }, 1500)
 

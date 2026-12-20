@@ -27,6 +27,9 @@ interface Translation {
   tagsInTotal?: string
   timeline?: string
   entriesInTotal?: string
+  copyCode?: string
+  codeCopied?: string
+  codeCopyFailed?: string
 }
 
 export const ui: Record<Language, Translation> = {
@@ -70,6 +73,9 @@ export const ui: Record<Language, Translation> = {
     tagsInTotal: 'tags in total',
     timeline: 'Timeline',
     entriesInTotal: 'entries in total',
+    copyCode: 'Copy code',
+    codeCopied: 'Code copied to clipboard',
+    codeCopyFailed: 'Failed to copy code',
   },
   'es': {
     title: 'Retipografía',
@@ -124,6 +130,9 @@ export const ui: Record<Language, Translation> = {
     tagsInTotal: '個のタグ',
     timeline: 'タイムライン',
     entriesInTotal: '件のエントリー',
+    copyCode: 'コードをコピー',
+    codeCopied: 'コードをクリップボードにコピーしました',
+    codeCopyFailed: 'コードのコピーに失敗しました',
   },
   'ko': {
     title: '재조판',
@@ -204,6 +213,9 @@ export const ui: Record<Language, Translation> = {
     tagsInTotal: '个标签',
     timeline: '时间线',
     entriesInTotal: '条记录',
+    copyCode: '复制代码',
+    codeCopied: '代码已复制到剪贴板',
+    codeCopyFailed: '复制代码失败',
   },
   'zh-tw': {
     title: '重新編排',
@@ -226,5 +238,8 @@ export const ui: Record<Language, Translation> = {
     tagsInTotal: '個標籤',
     timeline: '時間線',
     entriesInTotal: '條記錄',
+    copyCode: '複製程式碼',
+    codeCopied: '程式碼已複製到剪貼簿',
+    codeCopyFailed: '複製程式碼失敗',
   },
 }

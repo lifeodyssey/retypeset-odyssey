@@ -248,3 +248,109 @@ test.describe('Feature Parity Evaluation', () => {
     expect(count).toBeGreaterThan(0)
   })
 })
+
+const CODE_BLOCK_FIXTURE = `
+  <div class="code-block-wrapper">
+    <button class="code-copy-button" type="button" aria-label="Copy code">
+      <svg class="icon-copy" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M6.9.8v18h14.5V.8zm12.8 16h-11v-14h11z"></path>
+      </svg>
+      <svg class="icon-check" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="m23.1 6.4-1.3-1.3L9.4 16.6l-6.3-5.4-1.2 1.2L9.4 20z"></path>
+      </svg>
+    </button>
+    <pre><code>const greeting = 'hello world'</code></pre>
+  </div>
+`
+
+test.describe('Code copy button accessibility (WCAG 2.2 SC 4.1.3)', () => {
+  async function mountCodeBlockPage(page: import('@playwright/test').Page, path = '/en/about') {
+    await page.route(`**${path}`, async (route) => {
+      const response = await route.fetch()
+      const html = await response.text()
+      const injected = html.replace(
+        /<main\b[^>]*>/,
+        match => `${match}${CODE_BLOCK_FIXTURE}`,
+      )
+      await route.fulfill({ response, body: injected })
+    })
+    await page.goto(`${BASE_URL}${path}`, { waitUntil: 'networkidle' })
+  }
+
+  test('Enter activation announces copy success, updates aria-label, retains focus, and restores label', async ({ page }) => {
+    await page.addInitScript(() => {
+      const writes: string[] = []
+      ;(window as any).__copiedWrites = writes
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (text: string) => {
+            writes.push(text)
+          },
+        },
+      })
+    })
+
+    await mountCodeBlockPage(page, '/en/about')
+
+    const status = page.locator('#code-copy-status')
+    const button = page.locator('.code-copy-button').first()
+
+    await expect(status).toHaveAttribute('role', 'status')
+    await expect(status).toHaveAttribute('aria-live', 'polite')
+    await expect(status).toHaveAttribute('aria-atomic', 'true')
+    await expect(button).toHaveAttribute('aria-label', 'Copy code')
+
+    // Activate via keyboard Enter and verify focus stays on the button
+    await button.focus()
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Enter')
+
+    await expect(button).toHaveClass(/\bcopied\b/)
+    await expect(button).toHaveAttribute('aria-label', 'Code copied to clipboard')
+    await expect(status).toHaveAttribute('role', 'status')
+    await expect(status).toHaveAttribute('aria-live', 'polite')
+    await expect(status).toHaveText('Code copied to clipboard')
+    await expect(button).toBeFocused()
+
+    const writes = await page.evaluate(() => (window as any).__copiedWrites as string[])
+    expect(writes).toEqual(['const greeting = \'hello world\''])
+
+    // Rapid second activation must keep original label intact when restored
+    await page.keyboard.press('Enter')
+    await expect(status).toHaveText('Code copied to clipboard')
+    await expect(button).toBeFocused()
+
+    // Restores original aria-label and removes .copied after 1500ms
+    await expect(button).not.toHaveClass(/\bcopied\b/, { timeout: 3000 })
+    await expect(button).toHaveAttribute('aria-label', 'Copy code')
+  })
+
+  test('clipboard failure announces localized alert without moving focus or throwing', async ({ page }) => {
+    const pageErrors: Error[] = []
+    page.on('pageerror', err => pageErrors.push(err))
+
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: undefined,
+      })
+    })
+
+    await mountCodeBlockPage(page, '/about')
+
+    const status = page.locator('#code-copy-status')
+    const button = page.locator('.code-copy-button').first()
+
+    await button.focus()
+    await expect(button).toBeFocused()
+    await page.keyboard.press('Enter')
+
+    await expect(status).toHaveAttribute('role', 'alert')
+    await expect(status).toHaveAttribute('aria-live', 'assertive')
+    await expect(status).toHaveText('复制代码失败')
+    await expect(button).not.toHaveClass(/\bcopied\b/)
+    await expect(button).toBeFocused()
+    expect(pageErrors).toEqual([])
+  })
+})

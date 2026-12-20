@@ -8,12 +8,45 @@ import { shouldIncludeInSitemap } from '../src/utils/sitemap.ts'
 
 test('production pages include skip-to-content link, main landmark id, and exact aria-current', async () => {
   const pages = [
-    { file: 'index.html', lang: 'zh', skipText: '跳至正文', navHref: '/', rssHref: '/rss.xml', atomHref: '/atom.xml', ogLocale: 'zh_CN' },
-    { file: 'en.html', lang: 'en', skipText: 'Skip to main content', navHref: '/en', rssHref: '/en/rss.xml', atomHref: '/en/atom.xml', ogLocale: 'en_US' },
-    { file: 'ja.html', lang: 'ja', skipText: '本文へスキップ', navHref: '/ja', rssHref: '/ja/rss.xml', atomHref: '/ja/atom.xml', ogLocale: 'ja_JP' },
+    {
+      file: 'index.html',
+      lang: 'zh',
+      skipText: '跳至正文',
+      navHref: '/',
+      rssHref: '/rss.xml',
+      atomHref: '/atom.xml',
+      ogLocale: 'zh_CN',
+      copyLabel: '复制代码',
+      copiedLabel: '代码已复制到剪贴板',
+      copyFailedLabel: '复制代码失败',
+    },
+    {
+      file: 'en.html',
+      lang: 'en',
+      skipText: 'Skip to main content',
+      navHref: '/en',
+      rssHref: '/en/rss.xml',
+      atomHref: '/en/atom.xml',
+      ogLocale: 'en_US',
+      copyLabel: 'Copy code',
+      copiedLabel: 'Code copied to clipboard',
+      copyFailedLabel: 'Failed to copy code',
+    },
+    {
+      file: 'ja.html',
+      lang: 'ja',
+      skipText: '本文へスキップ',
+      navHref: '/ja',
+      rssHref: '/ja/rss.xml',
+      atomHref: '/ja/atom.xml',
+      ogLocale: 'ja_JP',
+      copyLabel: 'コードをコピー',
+      copiedLabel: 'コードをクリップボードにコピーしました',
+      copyFailedLabel: 'コードのコピーに失敗しました',
+    },
   ]
 
-  for (const { file, skipText, navHref, rssHref, atomHref, ogLocale } of pages) {
+  for (const { file, skipText, navHref, rssHref, atomHref, ogLocale, copyLabel, copiedLabel, copyFailedLabel } of pages) {
     const html = parse(await readFile(new URL(`../dist/${file}`, import.meta.url), 'utf8'))
 
     const skipLink = html.querySelector('a.skip-link')
@@ -64,6 +97,20 @@ test('production pages include skip-to-content link, main landmark id, and exact
     assert.equal(themeBtn?.getAttribute('type'), 'button')
     assert.ok(themeBtn?.hasAttribute('data-theme-toggle'))
     assert.equal(themeBtn?.getAttribute('aria-pressed'), 'false')
+
+    // Code copy live region a11y attributes (WCAG 2.2 SC 4.1.3)
+    const copyStatus = html.querySelector('#code-copy-status')
+    assert.ok(copyStatus, `${file} must render persistent #code-copy-status live region`)
+    assert.equal(copyStatus.getAttribute('role'), 'status')
+    assert.equal(copyStatus.getAttribute('aria-live'), 'polite')
+    assert.equal(copyStatus.getAttribute('aria-atomic'), 'true')
+    assert.ok(
+      copyStatus.classNames.split(/\s+/).includes('sr-only'),
+      `${file} #code-copy-status must have sr-only class`,
+    )
+    assert.equal(copyStatus.getAttribute('data-copy-label'), copyLabel)
+    assert.equal(copyStatus.getAttribute('data-copied-label'), copiedLabel)
+    assert.equal(copyStatus.getAttribute('data-copy-failed-label'), copyFailedLabel)
   }
 })
 
