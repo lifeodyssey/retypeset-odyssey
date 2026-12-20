@@ -5,7 +5,7 @@ import { defaultLocale } from '@/config'
 
 type ExcerptScene = 'list' | 'meta' | 'og' | 'feed'
 
-const markdownParser = new MarkdownIt()
+const markdownParser = new MarkdownIt({ html: false })
 const excerptLengths: Record<ExcerptScene, { cjk: number, other: number }> = {
   list: {
     cjk: 120,
@@ -34,7 +34,8 @@ const htmlEntityMap: Record<string, string> = {
   '&nbsp;': ' ',
 }
 
-// Cleans text by removing HTML tags and normalizing whitespace.
+// Cleans text by removing HTML tags, bare URLs, leftover markdown link/image
+// syntax, and normalizing whitespace.
 // Before stripping tags, inserts a middle-dot separator between adjacent
 // list items so excerpts of pre-`<!-- more -->` lists still read as a list
 // once flattened to a single paragraph. Without this, `<li>A</li><li>B</li>`
@@ -53,8 +54,30 @@ function cleanTextContent(text: string): string {
     cleanText = cleanText.replace(new RegExp(entity, 'g'), char)
   })
 
+  // Strip leftover markdown image syntax and unwrap leftover markdown links
+  cleanText = cleanText
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/!\[[^\]]*\]\[[^\]]*\]/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+
+  // Strip angle-bracket autolinks, parenthesized URLs, and bare HTTP(S) URLs
+  const hadUrl = /https?:\/\//i.test(cleanText)
+  cleanText = cleanText
+    .replace(/<https?:\/\/[^>]+>/gi, '')
+    .replace(/\(\s*https?:\/\/[^)\s]+\s*\)/gi, '')
+    .replace(/（\s*https?:\/\/[^）\s]+\s*）/gi, '')
+    .replace(/https?:\/\/[^\s<>()[\]"'）」。，、；：！？]+/gi, '')
+    .replace(/\(\s*\)/g, '')
+    .replace(/（\s*）/g, '')
+
   // Normalize whitespace
   cleanText = cleanText.replace(/\s+/g, ' ')
+
+  // Clean orphaned spaces before punctuation and dangling colons left by stripped URLs
+  cleanText = cleanText.replace(/\s+([。？！，、；：.,!?])/g, '$1')
+  if (hadUrl) {
+    cleanText = cleanText.replace(/[:：]\s*$/, '')
+  }
 
   // Normalize CJK punctuation spacing
   cleanText = cleanText.replace(/([。？！："」』])\s+/g, '$1')
@@ -130,12 +153,37 @@ function stripTemporalLeadins(markdown: string): string {
 }
 
 // Generates post description from existing description or content
-interface DescribableEntry {
+export interface DescribableEntry {
   data: {
     description?: string
     lang?: string
   }
   body?: string
+}
+
+function renderCleanExcerpt(
+  markdown: string,
+  lang: Language,
+  scene: ExcerptScene,
+): string {
+  const cleanContent = markdown
+    .replace(/<!--[\s\S]*?-->/g, '') // Remove remaining HTML comments
+    .replace(/```[\s\S]*?```/g, '') // Remove code blocks
+    .replace(/^\s*#{1,6}\s+\S.*$/gm, '') // Remove Markdown headings
+    .replace(/^\s*::.*$/gm, '') // Remove directive containers
+    .replace(/^\s*>\s*\[!.*\]$/gm, '') // Remove GitHub admonition markers
+    .replace(/^\s*\[[^\]]+\]:\s*\S.*$/gm, '') // Remove reference link definitions
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '') // Remove inline Markdown images
+    .replace(/!\[[^\]]*\]\[[^\]]*\]/g, '') // Remove reference Markdown images
+    .replace(/<https?:\/\/[^>]+>/gi, '') // Remove angle-bracket autolinks
+    .replace(/\n{2,}/g, '\n\n') // Normalize newlines
+
+  const renderedContent = markdownParser.render(cleanContent)
+
+  // Always normalize to clean plain-text excerpt (including 'list' with
+  // <!-- more -->) so long Markdown lists, blockquotes, or code snippets
+  // never break vertical rhythm across posts on the home feed.
+  return getExcerpt(renderedContent, lang, scene)
 }
 
 export function getEntryDescription(
@@ -157,39 +205,34 @@ export function getEntryDescription(
   const moreMarkerRegex = /<!--\s*more\s*-->/i
   const moreMatch = rawContent.match(moreMarkerRegex)
   const moreIndex = moreMatch?.index
+  const afterMoreContent = moreMatch && moreIndex !== undefined
+    ? rawContent.substring(moreIndex + moreMatch[0].length)
+    : ''
 
   // Get content to process (before <!-- more --> if exists)
-  let contentToProcess = rawContent
-  if (moreMatch && moreIndex !== undefined) {
-    contentToProcess = rawContent.substring(0, moreIndex)
-  }
+  let contentToProcess = moreMatch && moreIndex !== undefined
+    ? rawContent.substring(0, moreIndex)
+    : rawContent
 
   if (scene !== 'list') {
     let withoutLeadins = stripTemporalLeadins(contentToProcess)
-    if (!withoutLeadins.trim() && moreMatch && moreIndex !== undefined) {
-      withoutLeadins = stripTemporalLeadins(
-        rawContent.substring(moreIndex + moreMatch[0].length),
-      )
+    if (!withoutLeadins.trim() && afterMoreContent) {
+      withoutLeadins = stripTemporalLeadins(afterMoreContent)
     }
     if (withoutLeadins.trim()) {
       contentToProcess = withoutLeadins
     }
   }
 
-  const cleanContent = contentToProcess
-    .replace(/<!--[\s\S]*?-->/g, '') // Remove remaining HTML comments
-    .replace(/```[\s\S]*?```/g, '') // Remove code blocks
-    .replace(/^\s*#{1,6}\s+\S.*$/gm, '') // Remove Markdown headings
-    .replace(/^\s*::.*$/gm, '') // Remove directive containers
-    .replace(/^\s*>\s*\[!.*\]$/gm, '') // Remove GitHub admonition markers
-    .replace(/\n{2,}/g, '\n\n') // Normalize newlines
+  const excerpt = renderCleanExcerpt(contentToProcess, lang, scene)
+  if (!excerpt && afterMoreContent) {
+    const fallbackSource = scene !== 'list'
+      ? stripTemporalLeadins(afterMoreContent) || afterMoreContent
+      : afterMoreContent
+    return renderCleanExcerpt(fallbackSource, lang, scene)
+  }
 
-  const renderedContent = markdownParser.render(cleanContent)
-
-  // Always normalize to clean plain-text excerpt (including 'list' with
-  // <!-- more -->) so long Markdown lists, blockquotes, or code snippets
-  // never break vertical rhythm across posts on the home feed.
-  return getExcerpt(renderedContent, lang, scene)
+  return excerpt
 }
 
 export function getPostDescription(
