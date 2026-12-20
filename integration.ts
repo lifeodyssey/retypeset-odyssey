@@ -82,8 +82,9 @@ function deepMerge<T>(base: T, override: unknown): T {
  *    `build.format`, `trailingSlash`, `prefetch`, `i18n`, and `image.domains`
  *    are all set from the validated config so the consumer's
  *    `astro.config.ts` can shrink to `integrations: [retypeset()]`.
- * 4. Register UnoCSS, MDX, partytown, sitemap, pagefind, compress, and the
- *    markdown plugin pipeline, so consumers do not import any of those.
+ * 4. Register UnoCSS, MDX, partytown (when `seo.umamiAnalyticsID` is set),
+ *    sitemap, pagefind, compress, and the markdown plugin pipeline, so
+ *    consumers do not import any of those.
  * 5. Inject all theme pages/routes.
  *
  * Usage in consumer's astro.config.ts:
@@ -347,11 +348,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               injectReset: true,
             }),
             mdx(),
-            partytown({
-              config: {
-                forward: ['dataLayer.push', 'gtag'],
-              },
-            }),
+            ...(validated.seo?.umamiAnalyticsID ? [partytown()] : []),
             sitemap({
               filter: page => shouldIncludeInSitemap(page, moreLocales, base),
               i18n: {

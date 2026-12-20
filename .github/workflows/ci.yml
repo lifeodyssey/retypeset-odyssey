@@ -42,6 +42,9 @@ jobs:
       - name: Test description excerpt escaping
         run: pnpm test:description
 
+      - name: Test GA4 async script and conditional Partytown
+        run: pnpm test:analytics-partytown
+
       - name: Build
         run: pnpm build
 
