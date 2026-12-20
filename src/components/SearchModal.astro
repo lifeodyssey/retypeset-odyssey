@@ -226,6 +226,7 @@ document.addEventListener('keydown', (e) => {
 .search-modal {
   --sm-fg:        oklch(var(--un-preset-theme-colors-primary));
   --sm-fg-soft:   oklch(var(--un-preset-theme-colors-secondary));
+  --sm-fg-muted:  oklch(var(--un-preset-theme-colors-muted));
   --sm-bg:        oklch(var(--un-preset-theme-colors-background));
   --sm-highlight: oklch(
     var(--un-preset-theme-colors-highlight) /
@@ -378,7 +379,7 @@ html.dark .search-modal {
 }
 
 .search-modal .pagefind-ui .pagefind-ui__search-input::placeholder {
-  color: color-mix(in oklch, var(--sm-fg-soft) 88%, transparent);
+  color: var(--sm-fg-muted);
   opacity: 1;
   font-style: italic;
 }

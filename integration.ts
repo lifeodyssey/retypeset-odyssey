@@ -420,9 +420,25 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
             },
             shikiConfig: {
               themes: {
-                light: 'github-light',
-                dark: 'github-dark',
+                light: 'github-light-high-contrast',
+                dark: 'github-dark-high-contrast',
               },
+              transformers: [
+                {
+                  name: 'retypeset-shiki-contrast',
+                  preprocess(
+                    _code: string,
+                    options: { colorReplacements?: Record<string, string | Record<string, string>> },
+                  ) {
+                    options.colorReplacements = {
+                      ...options.colorReplacements,
+                      'github-light-high-contrast': {
+                        '#66707b': '#57606a', // 5.27:1 on light bg-secondary/5! (#e9e9ec)
+                      },
+                    }
+                  },
+                },
+              ],
             },
           },
           vite: {
