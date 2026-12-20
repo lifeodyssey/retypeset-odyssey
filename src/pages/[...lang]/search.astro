@@ -22,26 +22,23 @@ const normalizedBase = normalizeBase(base)
   <!-- Search -->
   <div class="search-container">
     <h1 class="mb-6 text-4.5 c-primary font-bold">{currentUI.search}</h1>
-    <div id="search" data-base={normalizedBase}></div>
+    <div id="search" data-base={normalizedBase} data-search-label={currentUI.search || 'Search'}></div>
   </div>
 </Layout>
 
 <link href={withBase('/pagefind/pagefind-ui.css', base)} rel="stylesheet" />
 <script is:inline src={withBase('/pagefind/pagefind-ui.js', base)} type="text/javascript"></script>
 <script>
+import { mountPagefindUI } from '@/utils/pagefind'
+
 function initSearchPage() {
   const container = document.getElementById('search')
-  if (!container || container.childElementCount > 0) {
+  if (!container) {
     return
   }
-  if (typeof (window as any).PagefindUI === 'undefined') {
-    return
-  }
-  // eslint-disable-next-line no-new
-  new (window as any).PagefindUI({
+  mountPagefindUI(container, {
     element: '#search',
-    showImages: false,
-    showSubResults: true,
+    searchLabel: container.dataset.searchLabel,
   })
 }
 

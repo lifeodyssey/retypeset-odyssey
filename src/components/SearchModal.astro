@@ -31,6 +31,7 @@ const closeLabel = currentUI.ariaClose
       class="modal-results"
       data-base={normalizedBase}
       data-placeholder={inputPlaceholder}
+      data-search-label={currentUI.search || 'Search'}
       data-no-results={currentUI.searchNoResults}
       data-results-found={currentUI.searchResultsFound}
     ></div>
@@ -38,7 +39,33 @@ const closeLabel = currentUI.ariaClose
 </dialog>
 
 <script>
+import { mountPagefindUI } from '@/utils/pagefind'
+
 let pagefindAssetsPromise: Promise<void> | null = null
+let previousFocusElement: HTMLElement | null = null
+const boundModals = new WeakSet<HTMLDialogElement>()
+
+function restoreFocusAfterClose() {
+  const savedTrigger = previousFocusElement
+  previousFocusElement = null
+
+  const fallbackButton = document.getElementById('search-button')
+  const targetToFocus = savedTrigger?.isConnected
+    ? savedTrigger
+    : (fallbackButton instanceof HTMLElement ? fallbackButton : null)
+
+  if (targetToFocus?.isConnected) {
+    targetToFocus.focus()
+  }
+}
+
+function bindSearchModalClose(modal: HTMLDialogElement | null) {
+  if (!modal || boundModals.has(modal)) {
+    return
+  }
+  boundModals.add(modal)
+  modal.addEventListener('close', restoreFocusAfterClose)
+}
 
 function loadPagefindAssets(basePath: string): Promise<void> {
   if (typeof (window as any).PagefindUI !== 'undefined') {
@@ -111,36 +138,34 @@ async function initPagefind() {
   }
 
   const placeholder = container.dataset.placeholder || 'Type to search...'
+  const searchLabel = container.dataset.searchLabel || 'Search'
 
-  // eslint-disable-next-line no-new
-  new (window as any).PagefindUI({
+  // Pagefind UI mounts its own input synchronously or on the next tick.
+  // Adopt our localized aria-label and librarian-note placeholder.
+  mountPagefindUI(container, {
     element: '#search-container',
-    showImages: false,
-    showSubResults: true,
-  })
-
-  // Pagefind UI mounts its own input next tick. Adopt our placeholder
-  // (the librarian-note we want shown while empty). No separate empty-state
-  // block — the placeholder itself carries that copy.
-  requestAnimationFrame(() => {
-    const input = container.querySelector('.pagefind-ui__search-input') as HTMLInputElement | null
-    if (!input) {
-      return
-    }
-    input.placeholder = placeholder
+    placeholder,
+    searchLabel,
   })
 }
 
-async function openSearchModal() {
+async function openSearchModal(trigger?: HTMLElement | null) {
   const modal = document.getElementById('search-modal') as HTMLDialogElement | null
   if (!modal) {
     return
   }
+  bindSearchModalClose(modal)
   if (!modal.open) {
+    const activeEl = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    previousFocusElement = trigger
+      ?? (activeEl && activeEl !== document.body && !modal.contains(activeEl) ? activeEl : null)
     modal.showModal()
   }
   await initPagefind()
   setTimeout(() => {
+    if (!modal.open) {
+      return
+    }
     const input = modal.querySelector('.pagefind-ui__search-input') as HTMLInputElement | null
     input?.focus()
   }, 80)
@@ -153,6 +178,11 @@ function closeSearchModal() {
   }
 }
 
+bindSearchModalClose(document.getElementById('search-modal') as HTMLDialogElement | null)
+document.addEventListener('astro:page-load', () => {
+  bindSearchModalClose(document.getElementById('search-modal') as HTMLDialogElement | null)
+})
+
 // Trigger button on the chrome, close button, and backdrop clicks.
 // Delegated on document so listeners survive Astro View Transitions swaps.
 document.addEventListener('click', (e) => {
@@ -160,9 +190,10 @@ document.addEventListener('click', (e) => {
   if (!target) {
     return
   }
-  if (target.closest('#search-button')) {
+  const searchTrigger = target.closest<HTMLElement>('#search-button')
+  if (searchTrigger) {
     e.preventDefault()
-    openSearchModal()
+    openSearchModal(searchTrigger)
     return
   }
   if (target.closest('#close-search-modal')) {
@@ -363,9 +394,13 @@ html.dark .search-modal {
   transition: border-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.search-modal .pagefind-ui .pagefind-ui__search-input:focus,
-.search-modal .pagefind-ui .pagefind-ui__search-input:focus-visible {
+.search-modal .pagefind-ui .pagefind-ui__search-input:focus:not(:focus-visible) {
   outline: none;
+}
+
+.search-modal .pagefind-ui .pagefind-ui__search-input:focus-visible {
+  outline: 1.5px solid var(--sm-fg);
+  outline-offset: 2px;
   border-bottom-color: var(--sm-fg);
 }
 
