@@ -114,8 +114,8 @@ test.describe('TOC disclosure button and inert panel keyboard accessibility', ()
     expect(focusedInsideWrapperAfterClose).toBe(false)
   })
 
-  test('2xl desktop viewport starts expanded and toggles via Enter and Space', async ({ page }) => {
-    await page.setViewportSize({ width: 1600, height: 900 })
+  test('xl desktop viewport starts expanded and toggles via Enter and Space', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
     const postUrl = await resolveTocPostUrl(page)
     await page.goto(postUrl)
 
@@ -161,7 +161,7 @@ test.describe('TOC disclosure button and inert panel keyboard accessibility', ()
     expect(await wrapper.evaluate(el => getComputedStyle(el).visibility)).toBe('visible')
   })
 
-  test('resizing across the 1536px breakpoint resyncs aria-expanded and inert', async ({ page }) => {
+  test('resizing across the 1280px breakpoint resyncs aria-expanded and inert', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     const postUrl = await resolveTocPostUrl(page)
     await page.goto(postUrl)
@@ -172,12 +172,12 @@ test.describe('TOC disclosure button and inert panel keyboard accessibility', ()
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(await wrapper.evaluate(el => (el as HTMLElement).inert)).toBe(true)
 
-    // Cross into 2xl desktop
-    await page.setViewportSize({ width: 1600, height: 900 })
+    // Cross into xl desktop
+    await page.setViewportSize({ width: 1440, height: 900 })
     await expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(await wrapper.evaluate(el => (el as HTMLElement).inert)).toBe(false)
 
-    // Cross back below 2xl
+    // Cross back below xl
     await page.setViewportSize({ width: 1200, height: 800 })
     await expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(await wrapper.evaluate(el => (el as HTMLElement).inert)).toBe(true)
