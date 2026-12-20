@@ -111,6 +111,7 @@ export interface ThemeConfig {
     }
     llms?: {
       featured?: string[]
+      recentCount?: number
     }
   }
   footer: {
