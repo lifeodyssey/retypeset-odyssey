@@ -16,7 +16,7 @@ import UnoCSS from 'unocss/astro'
 import yaml from 'yaml'
 import { discoverCollections } from './discover-collections'
 import { ThemeConfigSchema } from './src/config-schema'
-import { langMap } from './src/i18n/config'
+import { langMap, toHreflang } from './src/i18n/config'
 import { rehypeCodeCopyButton } from './src/plugins/rehype-code-copy-button.mjs'
 import { rehypeExternalLinks } from './src/plugins/rehype-external-links.mjs'
 import { rehypeHeadingAnchor } from './src/plugins/rehype-heading-anchor.mjs'
@@ -25,7 +25,7 @@ import { rehypeScrollableRegions } from './src/plugins/rehype-scrollable-regions
 import { remarkContainerDirectives } from './src/plugins/remark-container-directives.mjs'
 import { remarkLeafDirectives } from './src/plugins/remark-leaf-directives.mjs'
 import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs'
-import { shouldIncludeInSitemap } from './src/utils/sitemap'
+import { addXDefaultSitemapLink, shouldIncludeInSitemap } from './src/utils/sitemap'
 import { buildLastmodMap } from './src/utils/sitemap-lastmod'
 import { copyMissingThemeAssets, createThemeAssetsMiddleware } from './static-assets'
 
@@ -381,16 +381,17 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               i18n: {
                 defaultLocale,
                 locales: Object.fromEntries(
-                  allLocales.map(code => [code, langMap[code][0]]),
+                  allLocales.map(code => [code, toHreflang(code)]),
                 ),
               },
               serialize(item) {
+                const itemWithXDefault = addXDefaultSitemapLink(item, toHreflang(defaultLocale))
                 let pathname: string
                 try {
-                  pathname = new URL(item.url).pathname
+                  pathname = new URL(itemWithXDefault.url).pathname
                 }
                 catch {
-                  return item
+                  return itemWithXDefault
                 }
                 pathname = pathname.replace(/\/+$/, '') || '/'
                 // `URL#pathname` percent-encodes non-ASCII segments (Chinese/
@@ -409,7 +410,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
                   })
                   .join('/')
                 const lastmod = lastmodMap.get(pathname)
-                return lastmod ? { ...item, lastmod } : item
+                return lastmod ? { ...itemWithXDefault, lastmod } : itemWithXDefault
               },
             }),
             pagefind(),

@@ -1,7 +1,8 @@
 ---
+import type { Language } from '@/i18n/config'
 import JournalList from '@/components/JournalList.astro'
 import Pagination from '@/components/Pagination.astro'
-import { JOURNALS_PER_PAGE, allLocales, themeConfig } from '@/config'
+import { allLocales, JOURNALS_PER_PAGE, themeConfig } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
 import { getLocalizedPath } from '@/i18n/path'
 import { ui } from '@/i18n/ui'
@@ -9,11 +10,22 @@ import Layout from '@/layouts/Layout.astro'
 import { getJournals } from '@/utils/content'
 
 export async function getStaticPaths() {
+  const populatedLangs: Language[] = []
+
+  for (const lang of allLocales) {
+    const journals = await getJournals(lang)
+    if (journals.length > 0) {
+      populatedLangs.push(lang)
+    }
+  }
+
   return allLocales.map(lang => ({
     params: { lang: getLangRouteParam(lang) },
+    props: { supportedLangs: populatedLangs },
   }))
 }
 
+const { supportedLangs = [] } = Astro.props as { supportedLangs?: Language[] }
 const currentLang = getLangFromLocale(Astro.currentLocale)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 const allJournals = await getJournals(currentLang)
@@ -27,6 +39,8 @@ const intro = (themeConfig.collections?.journals as { intro?: Record<string, str
 <Layout
   postTitle={currentUI.journals ?? 'Journal'}
   postDescription={intro}
+  supportedLangs={supportedLangs}
+  noindex={allJournals.length === 0}
 >
   <section class="mb-7.5">
     <h1 class="mb-2 text-5 font-bold cjk:tracking-wide lg:text-6">

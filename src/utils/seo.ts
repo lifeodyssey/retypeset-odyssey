@@ -35,6 +35,14 @@ export function getDefaultAlternatePath(
   return getAlternatePath(pathname, currentLang, defaultLocale)
 }
 
+export function getSupportedLangsForPage(
+  pageNumber: number,
+  totalPagesByLang: ReadonlyMap<Language, number>,
+  locales: readonly Language[],
+): Language[] {
+  return locales.filter(lang => (totalPagesByLang.get(lang) ?? 0) >= pageNumber)
+}
+
 export function getSiteRootPath(): string {
   return base || '/'
 }

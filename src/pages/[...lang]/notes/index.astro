@@ -1,7 +1,8 @@
 ---
+import type { Language } from '@/i18n/config'
 import NoteList from '@/components/NoteList.astro'
 import Pagination from '@/components/Pagination.astro'
-import { NOTES_PER_PAGE, allLocales, themeConfig } from '@/config'
+import { allLocales, NOTES_PER_PAGE, themeConfig } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
 import { getLocalizedPath } from '@/i18n/path'
 import { ui } from '@/i18n/ui'
@@ -9,11 +10,22 @@ import Layout from '@/layouts/Layout.astro'
 import { getNotes } from '@/utils/content'
 
 export async function getStaticPaths() {
+  const populatedLangs: Language[] = []
+
+  for (const lang of allLocales) {
+    const notes = await getNotes(lang)
+    if (notes.length > 0) {
+      populatedLangs.push(lang)
+    }
+  }
+
   return allLocales.map(lang => ({
     params: { lang: getLangRouteParam(lang) },
+    props: { supportedLangs: populatedLangs },
   }))
 }
 
+const { supportedLangs = [] } = Astro.props as { supportedLangs?: Language[] }
 const currentLang = getLangFromLocale(Astro.currentLocale)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 const allNotes = await getNotes(currentLang)
@@ -27,6 +39,8 @@ const intro = (themeConfig.collections?.notes as { intro?: Record<string, string
 <Layout
   postTitle={currentUI.notes ?? 'Notes'}
   postDescription={intro}
+  supportedLangs={supportedLangs}
+  noindex={allNotes.length === 0}
 >
   <section class="mb-7.5">
     <h1 class="mb-2 text-5 font-bold cjk:tracking-wide lg:text-6">

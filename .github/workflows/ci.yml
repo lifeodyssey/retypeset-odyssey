@@ -80,3 +80,6 @@ jobs:
 
       - name: Test generated localized llms.txt outputs
         run: pnpm test:llms-output
+
+      - name: Test per-page hreflang and sitemap alignment
+        run: pnpm test:hreflang-sitemap

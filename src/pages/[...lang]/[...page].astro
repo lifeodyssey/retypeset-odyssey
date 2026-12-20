@@ -1,16 +1,19 @@
 ---
 import type { GetStaticPathsOptions, Page } from 'astro'
+import type { Language } from '@/i18n/config'
 import type { Post } from '@/types'
 import Pagination from '@/components/Pagination.astro'
 import PostList from '@/components/PostList.astro'
-import { POSTS_PER_PAGE, allLocales } from '@/config'
+import { allLocales, POSTS_PER_PAGE } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
 import { getLocalizedPath } from '@/i18n/path'
 import Layout from '@/layouts/Layout.astro'
 import { getPosts } from '@/utils/content'
+import { getSupportedLangsForPage } from '@/utils/seo'
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
-  const results = []
+  const pagesByLang = new Map<Language, ReturnType<typeof paginate>>()
+  const totalPagesByLang = new Map<Language, number>()
 
   for (const lang of allLocales) {
     const posts = await getPosts(lang)
@@ -22,20 +25,36 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
       props: { lang },
     })
 
-    results.push(...paginatedPages)
+    pagesByLang.set(lang, paginatedPages)
+    totalPagesByLang.set(lang, paginatedPages.length)
+  }
+
+  const results = []
+  for (const paginatedPages of pagesByLang.values()) {
+    for (const entry of paginatedPages) {
+      const pageNumber = (entry.props.page as Page<Post>).currentPage
+      results.push({
+        ...entry,
+        props: {
+          ...entry.props,
+          supportedLangs: getSupportedLangsForPage(pageNumber, totalPagesByLang, allLocales),
+        },
+      })
+    }
   }
 
   return results
 }
 
 const page = Astro.props.page as Page<Post>
+const supportedLangs = (Astro.props.supportedLangs ?? []) as Language[]
 const currentLang = getLangFromLocale(Astro.currentLocale)
 
 // Base URL for pagination (root path for the language)
 const baseUrl = getLocalizedPath('/', currentLang)
 ---
 
-<Layout>
+<Layout supportedLangs={supportedLangs}>
   <section class="mb-7.5">
     <div class="uno-decorative-line" />
     <PostList posts={page.data} lang={currentLang} />
