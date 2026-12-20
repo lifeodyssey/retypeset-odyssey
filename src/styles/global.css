@@ -79,11 +79,46 @@ h4:hover .heading-anchor-link svg:hover,
 }
 
 /* Image Zoom >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> */
-.zoom-overlay {
-  --at-apply: 'fixed left-0 top-0 z-999 hidden h-full w-full cursor-zoom-out bg-background/95 op-0 transition-opacity duration-300';
+.zoom-trigger {
+  --at-apply: 'block mx-auto max-w-full cursor-zoom-in border-0 bg-transparent p-0';
+}
+dialog.zoom-overlay {
+  --at-apply: 'fixed inset-0 m-0 h-full max-h-none w-full max-w-none cursor-zoom-out border-0 bg-transparent p-0 op-0 transition-opacity duration-300';
+  overflow: hidden;
+}
+dialog.zoom-overlay:not([open]) {
+  display: none;
+}
+dialog.zoom-overlay.is-open {
+  --at-apply: 'op-100';
+}
+dialog.zoom-overlay::backdrop {
+  background: oklch(var(--un-preset-theme-colors-background) / 0.95);
+  opacity: 0;
+  transition: opacity 300ms;
+}
+dialog.zoom-overlay.is-open::backdrop {
+  opacity: 1;
 }
 .zoom-img {
   --at-apply: 'fixed z-1000 cursor-zoom-out transition-transform duration-300';
+}
+.zoom-close {
+  --at-apply: 'fixed right-4 top-4 z-1001 grid h-9 w-9 cursor-pointer place-items-center border border-secondary/25 bg-background/90 text-xl leading-none c-primary transition-colors duration-150 hover:(border-primary/40 bg-background)';
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.zoom-overlay,
+  dialog.zoom-overlay::backdrop,
+  .zoom-img,
+  .zoom-close {
+    transition: none;
+  }
+}
+html.reduce-motion dialog.zoom-overlay,
+html.reduce-motion dialog.zoom-overlay::backdrop,
+html.reduce-motion .zoom-img,
+html.reduce-motion .zoom-close {
+  transition: none;
 }
 
 /* Code Copy Button >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> */
