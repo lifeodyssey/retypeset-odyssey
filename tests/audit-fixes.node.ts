@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { parse } from 'node-html-parser'
 import { normalizeBase, withBase } from '../src/utils/base.ts'
+import { renderFeedMarkdown, sanitizeFeedHtml } from '../src/utils/feed-markdown.ts'
 import { shouldIncludeInSitemap } from '../src/utils/sitemap.ts'
 
 test('production pages include skip-to-content link, main landmark id, and exact aria-current', async () => {
@@ -179,4 +180,47 @@ test('sitemap filter excludes 404, search, pagination, and taxonomies with or wi
   assert.equal(shouldIncludeInSitemap('https://example.com/blog/en/2', moreLocales, '/blog'), false)
   assert.equal(shouldIncludeInSitemap('https://example.com/blog/en/journals', moreLocales, '/blog'), false)
   assert.equal(shouldIncludeInSitemap('https://example.com/blog/posts/hello', moreLocales, '/blog'), true)
+
+  // Experiment routes (root, localized, and base-prefixed) are excluded
+  assert.equal(shouldIncludeInSitemap('https://example.com/experiments', moreLocales), false)
+  assert.equal(shouldIncludeInSitemap('https://example.com/experiments/html-demo', moreLocales), false)
+  assert.equal(shouldIncludeInSitemap('https://example.com/en/experiments', moreLocales), false)
+  assert.equal(shouldIncludeInSitemap('https://example.com/en/experiments/html-demo', moreLocales), false)
+  assert.equal(shouldIncludeInSitemap('https://example.com/ja/experiments/html-demo', moreLocales), false)
+  assert.equal(shouldIncludeInSitemap('https://example.com/blog/experiments/html-demo', moreLocales, '/blog'), false)
+  assert.equal(shouldIncludeInSitemap('https://example.com/blog/en/experiments/html-demo', moreLocales, '/blog'), false)
+
+  // Valid posts whose slug contains "experiments" must remain included
+  assert.equal(shouldIncludeInSitemap('https://example.com/posts/experiments', moreLocales), true)
+  assert.equal(shouldIncludeInSitemap('https://example.com/posts/my-experiments-guide', moreLocales), true)
+  assert.equal(shouldIncludeInSitemap('https://example.com/en/posts/experiments', moreLocales), true)
+  assert.equal(shouldIncludeInSitemap('https://example.com/blog/posts/experiments', moreLocales, '/blog'), true)
+})
+
+test('feed markdown rendering converts footnotes cleanly and preserves footnote anchors during sanitization', () => {
+  const markdownWithFootnotes = [
+    'Harness paper[^cordis-paper] and repo[^cordis-repo].',
+    '',
+    '<!-- comment should be stripped -->',
+    '',
+    '[^cordis-paper]: *Spatiotemporal Composability*, https://example.com/paper',
+    '[^cordis-repo]: Cordis framework',
+  ].join('\n')
+
+  const rendered = sanitizeFeedHtml(renderFeedMarkdown(markdownWithFootnotes))
+
+  assert.doesNotMatch(rendered, /\[\^cordis-paper\]|\[\^cordis-repo\]/, 'raw footnote markers must not leak into feeds')
+  assert.match(rendered, /<sup><a href="#fn1" id="fnref1">\[1\]<\/a><\/sup>/)
+  assert.match(rendered, /<sup><a href="#fn2" id="fnref2">\[2\]<\/a><\/sup>/)
+  assert.match(rendered, /<li id="fn1">[\s\S]*<em>Spatiotemporal Composability<\/em>[\s\S]*<a href="#fnref1">/)
+  assert.match(rendered, /<li id="fn2">[\s\S]*Cordis framework[\s\S]*<a href="#fnref2">/)
+
+  // Posts without footnotes remain unaffected
+  const plain = sanitizeFeedHtml(renderFeedMarkdown('Plain **markdown** paragraph.'))
+  assert.equal(plain.trim(), '<p>Plain <strong>markdown</strong> paragraph.</p>')
+
+  // Unsafe markup is still stripped
+  const unsafe = sanitizeFeedHtml('<script>alert(1)</script><p onclick="evil()">Safe</p>')
+  assert.doesNotMatch(unsafe, /<script|onclick|alert\(/i)
+  assert.match(unsafe, /<p>Safe<\/p>/)
 })
