@@ -1,9 +1,16 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { execFile as execFileCallback } from 'node:child_process'
+import { mkdir, mkdtemp, readdir, readFile, rm, rmdir, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { basename, join, relative } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 import { parse } from 'node-html-parser'
 import { normalizeBase, withBase } from '../src/utils/base.ts'
 import { shouldIncludeInSitemap } from '../src/utils/sitemap.ts'
+
+const execFile = promisify(execFileCallback)
 
 test('production pages include skip-to-content link, main landmark id, and exact aria-current', async () => {
   const pages = [
@@ -179,4 +186,198 @@ test('sitemap filter excludes 404, search, pagination, and taxonomies with or wi
   assert.equal(shouldIncludeInSitemap('https://example.com/blog/en/2', moreLocales, '/blog'), false)
   assert.equal(shouldIncludeInSitemap('https://example.com/blog/en/journals', moreLocales, '/blog'), false)
   assert.equal(shouldIncludeInSitemap('https://example.com/blog/posts/hello', moreLocales, '/blog'), true)
+})
+
+test('tag detail pages across zh, en, and ja emit unique titles, tag h1 headings, post counts, and aria-current="page"', async (t) => {
+  const tempDir = await mkdtemp(join(tmpdir(), 'retypeset-tag-pages-'))
+  const repoRoot = fileURLToPath(new URL('../', import.meta.url))
+  const integrationUrl = new URL('../integration.ts', import.meta.url).href
+  const astroConfigPath = join(tempDir, 'astro.config.mjs')
+  const outDir = join(tempDir, 'dist')
+  const fixtureFolderName = `__test-${basename(tempDir)}`
+  const fixturePostsDir = join(repoRoot, 'content/posts', fixtureFolderName)
+
+  t.after(async () => {
+    await rm(tempDir, { recursive: true, force: true })
+    await rm(fixturePostsDir, { recursive: true, force: true })
+    for (const dir of [join(repoRoot, 'content/posts'), join(repoRoot, 'content')]) {
+      try {
+        const entries = await readdir(dir)
+        if (entries.length === 0) {
+          await rmdir(dir)
+        }
+      }
+      catch {
+        // Ignore if directory does not exist or cannot be removed
+      }
+    }
+  })
+
+  await mkdir(fixturePostsDir, { recursive: true })
+
+  await writeFile(
+    astroConfigPath,
+    [
+      `import retypeset from ${JSON.stringify(integrationUrl)}`,
+      'export default {',
+      `  outDir: ${JSON.stringify(outDir)},`,
+      '  integrations: [retypeset()],',
+      '}',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+
+  const multiTag = 'AuditTag'
+  const slashTag = 'AuditCI/CD'
+
+  const fixturePosts = [
+    {
+      filename: 'astro-guide.md',
+      frontmatter: [
+        'title: Astro 指南',
+        'published: 2026-06-01',
+        'lang: zh',
+        'slug: audit-tag-guide',
+        'tags:',
+        `  - ${multiTag}`,
+        `  - ${slashTag}`,
+      ],
+      body: '中文测试文章。',
+    },
+    {
+      filename: 'astro-tips.md',
+      frontmatter: [
+        'title: Astro 技巧',
+        'published: 2026-06-02',
+        'lang: zh',
+        'slug: audit-tag-tips',
+        'tags:',
+        `  - ${multiTag}`,
+      ],
+      body: '第二篇中文测试文章。',
+    },
+    {
+      filename: 'astro-guide.en.md',
+      frontmatter: [
+        'title: Astro Guide',
+        'published: 2026-06-01',
+        'lang: en',
+        'slug: audit-tag-guide',
+        'tags:',
+        `  - ${multiTag}`,
+        `  - ${slashTag}`,
+      ],
+      body: 'English fixture post.',
+    },
+    {
+      filename: 'astro-guide.ja.md',
+      frontmatter: [
+        'title: Astro ガイド',
+        'published: 2026-06-01',
+        'lang: ja',
+        'slug: audit-tag-guide',
+        'tags:',
+        `  - ${multiTag}`,
+        `  - ${slashTag}`,
+      ],
+      body: '日本語テスト記事。',
+    },
+  ]
+
+  for (const post of fixturePosts) {
+    await writeFile(
+      join(fixturePostsDir, post.filename),
+      `---\n${post.frontmatter.join('\n')}\n---\n\n${post.body}\n`,
+      'utf8',
+    )
+  }
+
+  await execFile(
+    'pnpm',
+    ['exec', 'astro', 'build', '--config', relative(repoRoot, astroConfigPath)],
+    { cwd: repoRoot, maxBuffer: 10 * 1024 * 1024 },
+  )
+
+  const tagCases = [
+    {
+      file: `tags/${multiTag}.html`,
+      indexFile: 'tags.html',
+      tag: multiTag,
+      expectedTitlePrefix: `标签: ${multiTag} |`,
+      expectedCountText: '2 篇文章',
+    },
+    {
+      file: 'tags/AuditCI%2FCD.html',
+      indexFile: 'tags.html',
+      tag: slashTag,
+      expectedTitlePrefix: `标签: ${slashTag} |`,
+      expectedCountText: '1 篇文章',
+    },
+    {
+      file: `en/tags/${multiTag}.html`,
+      indexFile: 'en/tags.html',
+      tag: multiTag,
+      expectedTitlePrefix: `Tags: ${multiTag} |`,
+      expectedCountText: '1 posts in total',
+    },
+    {
+      file: 'en/tags/AuditCI%2FCD.html',
+      indexFile: 'en/tags.html',
+      tag: slashTag,
+      expectedTitlePrefix: `Tags: ${slashTag} |`,
+      expectedCountText: '1 posts in total',
+    },
+    {
+      file: `ja/tags/${multiTag}.html`,
+      indexFile: 'ja/tags.html',
+      tag: multiTag,
+      expectedTitlePrefix: `タグ: ${multiTag} |`,
+      expectedCountText: '1 件の記事',
+    },
+    {
+      file: 'ja/tags/AuditCI%2FCD.html',
+      indexFile: 'ja/tags.html',
+      tag: slashTag,
+      expectedTitlePrefix: `タグ: ${slashTag} |`,
+      expectedCountText: '1 件の記事',
+    },
+  ]
+
+  for (const { file, indexFile, tag, expectedTitlePrefix, expectedCountText } of tagCases) {
+    const html = parse(await readFile(join(outDir, file), 'utf8'))
+
+    const title = html.querySelector('head title')?.textContent.trim() ?? ''
+    assert.ok(
+      title.startsWith(expectedTitlePrefix),
+      `${file} <title> "${title}" must start with "${expectedTitlePrefix}"`,
+    )
+    assert.ok(!title.includes('%2F'), `${file} <title> must not contain encoded %2F`)
+
+    const ogTitle = html.querySelector('head meta[property="og:title"]')?.getAttribute('content')
+    assert.equal(ogTitle, title, `${file} og:title must match document <title>`)
+
+    const main = html.querySelector('main#main-content')
+    assert.ok(main, `${file} must have <main id="main-content">`)
+
+    const heading = main.querySelector('h1')
+    assert.ok(heading, `${file} must render an <h1> inside <main>`)
+    assert.equal(heading.textContent.trim(), tag, `${file} <h1> must display raw tag name`)
+
+    const countEl = main.querySelector('section > p')
+    assert.equal(countEl?.textContent.trim(), expectedCountText, `${file} must display localized post count`)
+
+    const activeTagLinks = main.querySelectorAll('a[aria-current="page"]')
+    assert.equal(activeTagLinks.length, 1, `${file} must mark exactly one tag link with aria-current="page"`)
+    assert.equal(
+      activeTagLinks[0].querySelector('span')?.textContent.trim(),
+      tag,
+      `${file} active tag link must correspond to "${tag}"`,
+    )
+
+    // Verify /tags index page stays unaffected (no tag link marked aria-current="page")
+    const indexHtml = parse(await readFile(join(outDir, indexFile), 'utf8'))
+    const indexActiveTagLinks = indexHtml.querySelectorAll('main#main-content a[aria-current="page"]')
+    assert.equal(indexActiveTagLinks.length, 0, `${indexFile} must not mark any tag link with aria-current="page"`)
+  }
 })

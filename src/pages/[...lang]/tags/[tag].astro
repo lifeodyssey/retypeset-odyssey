@@ -3,6 +3,7 @@ import PostList from '@/components/PostList.astro'
 import TagList from '@/components/TagList.astro'
 import { allLocales } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
+import { ui } from '@/i18n/ui'
 import Layout from '@/layouts/Layout.astro'
 import { getAllTags, getPostsByTag, getTagSupportedLangs, getTagsWithCounts } from '@/utils/content'
 
@@ -27,27 +28,36 @@ interface Props {
 
 const { tag } = Astro.props
 const currentLang = getLangFromLocale(Astro.currentLocale)
+const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 const posts = await getPostsByTag(tag, currentLang)
 const tagsWithCounts = await getTagsWithCounts(currentLang)
 const supportedLangs = await getTagSupportedLangs(tag)
 ---
 
-<Layout supportedLangs={supportedLangs}>
-  <!-- Decorative Line -->
-  <div class="uno-decorative-line" />
-  <!-- Tag List -->
-  <TagList
-    tags={tagsWithCounts}
-    currentTag={tag}
-    lang={currentLang}
-    cloudStyle={true}
-  />
-
-  <!-- Posts List -->
-  <div class="mt-10.5">
-    <PostList
-      posts={posts}
+<Layout postTitle={`${currentUI.tags || 'Tags'}: ${tag}`} supportedLangs={supportedLangs}>
+  <section class="mb-7.5">
+    <h1 class="mb-2 text-5 font-bold lg:text-6 cjk:tracking-wide">
+      {tag}
+    </h1>
+    <p class="mb-6 text-3.5 c-secondary">
+      {posts.length} {currentUI.postsInTotal || 'posts in total'}
+    </p>
+    <!-- Decorative Line -->
+    <div class="uno-decorative-line" />
+    <!-- Tag List -->
+    <TagList
+      tags={tagsWithCounts}
+      currentTag={tag}
       lang={currentLang}
+      cloudStyle={true}
     />
-  </div>
+
+    <!-- Posts List -->
+    <div class="mt-10.5">
+      <PostList
+        posts={posts}
+        lang={currentLang}
+      />
+    </div>
+  </section>
 </Layout>
