@@ -40,8 +40,35 @@ const ignoredKeys = new Set([
 const clickSelector = clickTargets.join(',')
 const typingSelector = typingTargets.join(',')
 
+const AUTOMATED_UA_RE = /headlesschrome|cloudflare-ai-search-external|phantomjs|lighthouse|playwright|puppeteer|\b(?:bot|crawler|spider)\b/i
+
 function isMobileDevice(): boolean {
   return window.matchMedia('(max-width: 1023px)').matches
+}
+
+function isAudioMuted(): boolean {
+  if (document.documentElement.dataset.soundMuted === 'true') {
+    return true
+  }
+
+  try {
+    return window.localStorage.getItem('sound-muted') === 'true'
+  }
+  catch {
+    return false
+  }
+}
+
+function isAutomatedOrMuted(): boolean {
+  if (navigator.webdriver) {
+    return true
+  }
+
+  if (AUTOMATED_UA_RE.test(navigator.userAgent)) {
+    return true
+  }
+
+  return isAudioMuted()
 }
 
 function getBasePath(): string {
@@ -59,13 +86,6 @@ class SoundEffectManager {
 
   private initPromise: Promise<void> | null = null
 
-  // Preload all sound files during browser idle time
-  constructor() {
-    if (!isMobileDevice() && 'requestIdleCallback' in window) {
-      requestIdleCallback(() => this.initialize())
-    }
-  }
-
   // Fetch, decode and cache a single sound file
   private async fetchAndCacheSound(type: SoundType, index: number): Promise<void> {
     if (!this.audioContext) {
@@ -74,6 +94,10 @@ class SoundEffectManager {
 
     const soundId = `${type}_0${index + 1}`
     const response = await fetch(`${getBasePath()}/sounds/${soundId}.wav`)
+    if (!response.ok) {
+      return
+    }
+
     const arrayBuffer = await response.arrayBuffer()
     const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer)
     this.audioBuffers[type].push(audioBuffer)
@@ -90,9 +114,17 @@ class SoundEffectManager {
   }
 
   // Initialize audio context and preload sound files (executes only once)
-  private async initialize(): Promise<void> {
+  public async initialize(): Promise<void> {
+    if (isMobileDevice() || isAutomatedOrMuted()) {
+      return
+    }
+
     return this.initPromise ??= (async () => {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext
+      if (!AudioContextClass) {
+        return
+      }
+
       this.audioContext = new AudioContextClass()
       await this.preloadAllSounds()
     })()
@@ -100,6 +132,10 @@ class SoundEffectManager {
 
   // Play a random sound of the specified type
   public async playSound(soundType: SoundType): Promise<void> {
+    if (isMobileDevice() || isAutomatedOrMuted()) {
+      return
+    }
+
     try {
       await this.initialize()
 
@@ -138,9 +174,20 @@ class SoundEffectManager {
 
 const soundManager = new SoundEffectManager()
 
+// Defer audio initialization until the first qualifying pointer or keyboard interaction
+function handleFirstInteraction() {
+  if (isMobileDevice() || isAutomatedOrMuted()) {
+    return
+  }
+
+  document.removeEventListener('pointerdown', handleFirstInteraction)
+  document.removeEventListener('keydown', handleFirstInteraction)
+  void soundManager.initialize()
+}
+
 // Handle click events on interactive elements
 function handleGlobalClick(event: MouseEvent) {
-  if (isMobileDevice()) {
+  if (isMobileDevice() || isAutomatedOrMuted()) {
     return
   }
 
@@ -154,7 +201,7 @@ function handleGlobalClick(event: MouseEvent) {
 
 // Handle keyboard events for typing sounds
 function handleGlobalKeydown(event: KeyboardEvent) {
-  if (isMobileDevice()) {
+  if (isMobileDevice() || isAutomatedOrMuted()) {
     return
   }
 
@@ -174,6 +221,8 @@ function handleGlobalKeydown(event: KeyboardEvent) {
   soundManager.playSound(soundTypes.typing)
 }
 
+document.addEventListener('pointerdown', handleFirstInteraction, { passive: true })
+document.addEventListener('keydown', handleFirstInteraction, { passive: true })
 document.addEventListener('click', handleGlobalClick)
 document.addEventListener('keydown', handleGlobalKeydown)
 </script>
