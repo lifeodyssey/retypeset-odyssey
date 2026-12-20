@@ -149,7 +149,7 @@ Keep complete HTML documents in your content project's `src/pages/`, for example
 
 Put companion assets in your project's `public/`, for example `public/experiments/demo.css` → `/experiments/demo.css`. Custom Astro `publicDir` settings are also respected. Prefix asset URLs with your configured base when hosting under a subpath. The reusable theme and personal pages remain in separate repositories; do not edit the installed theme package to add content.
 
-These pages do not automatically become collection entries or RSS items. Search and sitemap inclusion require separate consideration: use `data-pagefind-ignore="all"` on `<body>` to exclude a demonstration's content from Pagefind, and `noindex` metadata when appropriate. Only publish trusted HTML reviewed by the site owner: its JavaScript runs on the blog's origin without iframe isolation.
+These pages do not automatically become collection entries or RSS items. Routes under `/experiments` and `/experiments/*` (including localized variants) are excluded from `sitemap-0.xml` automatically, while posts whose slugs contain `experiments` remain indexed. Use `data-pagefind-ignore="all"` on `<body>` to exclude a demonstration's content from Pagefind, and `noindex` metadata when appropriate. Only publish trusted HTML reviewed by the site owner: its JavaScript runs on the blog's origin without iframe isolation.
 
 ### Configuration reference
 
@@ -158,6 +158,26 @@ The full schema lives in [`src/config-schema.ts`](./src/config-schema.ts) and th
 ### Folder-based collections
 
 Drop any folder under `content/` (e.g. `content/tech/`) and the integration will auto-discover it, generate `/tech` as the list page and `/tech/<slug>` as detail pages — no code change needed. Folders prefixed with `_` or `.` are ignored, so `content/_drafts/` is a natural place to stash in-progress work. Disable a folder by setting `collections.<name>.enabled: false`, and give it a per-language tagline with `collections.<name>.intro.{zh,en,ja}` just like the built-ins.
+
+### Markdown images & captions (v0.2.0)
+
+Starting in `0.2.0`, image `alt` text is decoupled from visible `<figcaption>` elements for WCAG 2.2 SC 1.1.1 compliance:
+
+- `![Descriptive alt text](https://example.com/diagram.png)` renders a plain `<img>` with `alt` text and **no** visible `<figcaption>`.
+- `![Descriptive alt text](https://example.com/diagram.png "Figure 1: Visible caption")` wraps the image in `<figure>` with `<figcaption>Figure 1: Visible caption</figcaption>` (and removes the `title` attribute from `<img>` to avoid duplicate tooltips).
+- Legacy `![_Alt text](url)` images from earlier Retypeset versions have the leading `_` stripped from `alt` automatically and render without a `<figcaption>`.
+- **Migrating from `0.1.x`**: if you relied on `![Caption](url)` to show visible captions under images, move the visible caption into the Markdown image title: `![Alt text](url "Caption")`.
+
+### Giscus comments & CORS headers (v0.2.0)
+
+When `comment.enabled: true` is configured with `comment.giscus`, the theme serves Giscus theme stylesheets from your own site origin (`${site.url}${base}/giscus/theme-{light,dark}.css`) rather than an external CDN, falling back to Giscus's built-in `light`/`dark` themes on non-HTTPS local development origins.
+
+Because `https://giscus.app` fetches custom theme CSS cross-origin from inside its iframe, **your static host must send an `Access-Control-Allow-Origin: https://giscus.app` header for `/giscus/*`** — otherwise browsers will block the stylesheet. On Cloudflare Pages or Netlify, add this to your project's `public/_headers`:
+
+```text
+/giscus/*
+  Access-Control-Allow-Origin: https://giscus.app
+```
 
 ### Open Graph image caching (CI)
 
