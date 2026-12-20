@@ -39,6 +39,9 @@ jobs:
       - name: Test consumer prefetch configuration
         run: pnpm test:prefetch
 
+      - name: Test GA4 async script and conditional Partytown
+        run: pnpm test:analytics-partytown
+
       - name: Build
         run: pnpm build
 

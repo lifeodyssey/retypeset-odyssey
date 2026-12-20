@@ -22,27 +22,16 @@ const SubtitleTag = isArticle ? 'div' : 'h2'
 
 <header
   class:list={[
-    // Mobile: order-1 places this at the top of the body flex column
-    // (body uses display:flex on mobile and the parent aside uses
-    // display:contents, so Header is effectively a direct body child).
-    // Desktop: flow child of <aside.uno-desktop-rail> — no `fixed` here,
-    // the rail handles position.
-    'order-1 lg:order-none cjk:tracking-wide',
-    // Mobile: aggressive bottom margin so CJK character bottom strokes
-    // (notably "人" in the zh subtitle) don't visually touch the
-    // active-nav yellow highlight in Navbar. Desktop margin is the
-    // intra-rail spacing between Header and Navbar blocks.
-    isArticle
-    ? 'mb-16 lg:mb-10.8'
-    : 'mb-20 lg:mb-10.5',
+    // Mobile: compact single-row top header (order-1 in body flex column)
+    // leaving right space for the action buttons row.
+    // Desktop: flow child of <aside.uno-desktop-rail>.
+    'order-1 mb-2.5 pr-28 lg:(order-none mb-10.5 pr-0) cjk:tracking-wide',
   ]}
 >
   <TitleTag
     class:list={[
-      'font-bold font-title',
-      isArticle
-        ? `mb-2.8 mt-3 text-5.375 c-secondary lg:(mb-1.8 mt-0 text-9 c-primary)`
-        : `mb-1.8 w-75% text-8 c-primary lg:(w-full text-9)`,
+      'font-bold font-title leading-tight',
+      'mb-0 text-6 c-primary lg:(mb-1.8 text-9)',
     ]}
   >
     <!-- Fix text cropping issues during view transition on iOS by adding a div tag -->
@@ -63,12 +52,8 @@ const SubtitleTag = isArticle ? 'div' : 'h2'
   {headerSubtitle && (
     <SubtitleTag
       class:list={[
-        'text-3.5 c-secondary font-navbar lg:text-4',
-        isArticle
-        ? `op-0 lg:op-100`
-        : 'w-75% lg:w-full',
+        'hidden text-3.5 c-secondary font-navbar lg:(block text-4)',
       ]}
-      aria-hidden={isArticle}
     >
       {headerSubtitle}
     </SubtitleTag>

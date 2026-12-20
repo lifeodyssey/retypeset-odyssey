@@ -24,20 +24,22 @@ interface Props {
 const { items } = Astro.props
 ---
 
-<ul class="list-none p-0 m-0 no-heti">
+<ul class="no-heti grid grid-cols-1 m-0 list-none gap-3 p-0 sm:grid-cols-2">
   {items.map(item => (
     <li>
       <a
         href={item.href}
         class:list={[
-          'relative flex items-baseline justify-between gap-6',
-          'py-2 transition-colors',
-          'highlight-hover after:bottom-0.35em',
-          item.isActive ? 'c-primary font-medium' : 'c-secondary/85 hover:c-primary',
+          'group flex items-center justify-between gap-4 rounded-md border border-solid px-4 py-3.25 no-underline transition-colors',
+          item.isActive
+            ? 'border-primary/40 bg-secondary/8 c-primary font-semibold'
+            : 'border-secondary/14 bg-secondary/3 c-primary/90 hover:(border-primary/30 bg-secondary/6 c-primary)',
         ]}
       >
-        <span class="text-4 cjk:tracking-wide">{item.name}</span>
-        <span class="text-3.5 c-secondary/55 tabular-nums">{item.count}</span>
+        <span class="min-w-0 truncate text-4 font-medium cjk:tracking-wide">{item.name}</span>
+        <span class="shrink-0 rounded-full bg-secondary/10 px-2 py-0.5 text-3 c-secondary/75 tabular-nums transition-colors group-hover:c-primary/80">
+          {item.count}
+        </span>
       </a>
     </li>
   ))}

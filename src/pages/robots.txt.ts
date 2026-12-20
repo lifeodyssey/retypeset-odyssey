@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro'
-import { base } from '@/config'
+import { base, themeConfig } from '@/config'
 import { withBase } from '@/utils/base'
 
 const RETRIEVAL_BOTS = [
@@ -29,7 +29,7 @@ export const GET: APIRoute = ({ site }) => {
     'User-agent: *',
     'Content-Signal: search=yes, ai-input=yes, ai-train=no',
     'Allow: /',
-    `Disallow: ${partytown}`,
+    ...(themeConfig.seo?.umamiAnalyticsID ? [`Disallow: ${partytown}`] : []),
     '',
   ]
 

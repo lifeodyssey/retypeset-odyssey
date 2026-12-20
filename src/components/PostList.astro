@@ -4,8 +4,8 @@ import type { Post } from '@/types'
 import PinIcon from '@/assets/icons/pin-icon.svg'
 import PostDate from '@/components/PostDate.astro'
 import { getPostPath } from '@/i18n/path'
-import { getPostDescription } from '@/utils/description'
 import { getPostSlug } from '@/utils/content'
+import { getPostDescription } from '@/utils/description'
 import { isHomePage } from '@/utils/page'
 
 export interface Props {
@@ -21,23 +21,25 @@ const isHome = isHomePage(Astro.url.pathname)
 <ul>
   {posts.map((post) => {
     const slug = getPostSlug(post)
+    const excerpt = isHome ? getPostDescription(post, 'list') : ''
 
     return (
       <li
         class:list={[
-          'mb-5.5',
-          isHome ? 'lg:mb-10' : '',
+          isHome
+            ? 'mb-5.5 border-b border-secondary/10 pb-5.5 last:mb-0 last:border-b-0 last:pb-0 lg:(mb-7 pb-7)'
+            : 'mb-5.5',
         ]}
       >
         {/* post title — overflow-wrap:anywhere + word-break:break-word
             so long mixed-script titles (e.g. CJK + English "Prompt Cache")
             wrap inside the mobile content column instead of overflowing
             the right edge at 320-375px. */}
-        <h3 class="inline transition-colors hover:c-primary [overflow-wrap:anywhere] [word-break:break-word]">
+        <h3 class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
           <a
             class:list={[
               'cjk:tracking-wide [overflow-wrap:anywhere] [word-break:break-word]',
-              isHome ? 'lg:font-medium lg:text-4.5' : '',
+              isHome ? 'text-4.25 leading-snug lg:text-4.75' : 'text-4 leading-snug',
             ]}
             href={getPostPath(slug, lang)}
             transition:name={`post-${slug}${lang ? `-${lang}` : ''}`}
@@ -57,7 +59,7 @@ const isHome = isHomePage(Astro.url.pathname)
 
         {/* mobile post time */}
         <div
-          class="py-0.8 text-3.5 font-time lg:hidden"
+          class="mt-1 text-3.3 c-secondary/70 font-time lg:hidden"
           transition:name={`time-${slug}${lang ? `-${lang}` : ''}`}
           data-disable-theme-toggle-transition
         >
@@ -68,24 +70,18 @@ const isHome = isHomePage(Astro.url.pathname)
         </div>
 
         {/* desktop post time */}
-        <div class="hidden text-3.65 font-time lg:(ml-2.5 inline)">
+        <div class="hidden text-3.4 c-secondary/70 font-time lg:(ml-2.5 inline)">
           <PostDate
             date={post.data.published}
             minutes={post.remarkPluginFrontmatter.minutes}
           />
         </div>
 
-        {/* desktop post description */}
-        {isHome && (
-          <div
-            class="heti hidden"
-            lg="mt-2.25 block"
-          >
-            {/* Pre-`<!-- more -->` excerpt rendered as raw markdown HTML
-                so blockquotes / lists / paragraphs keep their structure.
-                The `heti` parent provides Chinese typographic styling. */}
-            <Fragment set:html={getPostDescription(post, 'list')} />
-          </div>
+        {/* normalized, clamped post excerpt */}
+        {isHome && excerpt && (
+          <p class="line-clamp-2 mt-2 text-3.5 c-secondary/85 leading-relaxed lg:(line-clamp-3 mt-2.25 text-3.75) cjk:tracking-wide">
+            {excerpt}
+          </p>
         )}
       </li>
     )

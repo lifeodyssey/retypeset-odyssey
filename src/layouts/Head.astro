@@ -325,37 +325,38 @@ const jsonLd = serializeJsonLd({
 </script>
 
 <!-- Google Analytics -->
-<!-- Define gtag on window object for proper Partytown forwarding -->
-<!-- See https://github.com/QwikDev/partytown/issues/382 -->
 {googleAnalyticsID && (
   <>
     <script
       is:inline
-      type="text/partytown"
+      async
       src={customGoogleAnalyticsJS || `https://www.googletagmanager.com/gtag/js?id=${googleAnalyticsID}`}
     />
     <script
       is:inline
-      type="text/partytown"
       define:vars={{
         googleAnalyticsID,
         customGoogleAnalyticsJS,
       }}
     >
       window.dataLayer = window.dataLayer || []
-      window.gtag = function () {
+      window.gtag = window.gtag || function () {
         // eslint-disable-next-line prefer-rest-params
-        dataLayer.push(arguments)
+        window.dataLayer.push(arguments)
       }
-      window.gtag('js', new Date())
 
-      if (customGoogleAnalyticsJS) {
-        window.gtag('config', googleAnalyticsID, {
-          transport_url: new URL(customGoogleAnalyticsJS).origin,
-        })
-      }
-      else {
-        window.gtag('config', googleAnalyticsID)
+      if (!window.__retypesetGaInitialized) {
+        window.__retypesetGaInitialized = true
+        window.gtag('js', new Date())
+
+        if (customGoogleAnalyticsJS) {
+          window.gtag('config', googleAnalyticsID, {
+            transport_url: new URL(customGoogleAnalyticsJS).origin,
+          })
+        }
+        else {
+          window.gtag('config', googleAnalyticsID)
+        }
       }
     </script>
   </>

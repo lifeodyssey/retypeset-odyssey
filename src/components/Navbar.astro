@@ -81,21 +81,20 @@ const navItems = [
 <nav
   aria-label="Site Navigation"
   class:list={[
-    'mb-10.5 text-3.6 font-semibold leading-2.45em font-navbar',
-    // Mobile: order-2 places nav just under Header in the body flex column.
-    // Desktop: flow child of <aside.uno-desktop-rail> — no `fixed` here.
-    // The rail is the single source of column position; nav sits below
-    // Header in the flex flow and above the Button + Footer below.
-    'order-2 lg:order-none lg:text-4 cjk:tracking-wide',
-    (isPost || isNote || isJournal || isCategory || isTimeline) ? 'hidden lg:block' : '',
+    // Mobile: compact single-row horizontal scrollable bar, always accessible
+    // across all page types (home, posts, timeline, categories, tags, etc.).
+    'order-2 mb-5 border-b border-secondary/12 pb-2.5 overflow-x-auto scrollbar-hidden',
+    'text-3.6 font-semibold leading-normal font-navbar cjk:tracking-wide',
+    // Desktop: vertical stack in <aside.uno-desktop-rail>.
+    'lg:(order-none mb-10.5 border-b-0 pb-0 overflow-visible text-4 leading-2.45em)',
   ]}
 >
-  <ul>
+  <ul class="flex items-center gap-4 whitespace-nowrap lg:(block whitespace-normal)">
     {navItems.map((item) => {
       const resolvedHref = getLocalizedPath(item.href)
       const isCurrentPage = normalizeRoutePath(resolvedHref) === currentPath
       return (
-        <li>
+        <li class="shrink-0">
           <a
             href={resolvedHref}
             class={item.className}

@@ -1,6 +1,7 @@
 ---
 import type { MarkdownHeading } from 'astro'
 import TocIcon from '@/assets/icons/toc-icon.svg'
+import TopIcon from '@/assets/icons/top-icon.svg'
 import { ui } from '@/i18n/ui'
 import { getPageInfo } from '@/utils/page'
 
@@ -10,6 +11,14 @@ interface Props {
 
 const { currentLang } = getPageInfo(Astro.url.pathname)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
+
+const backToTopLabels: Record<string, string> = {
+  zh: '返回顶部',
+  en: 'Back to top',
+  ja: 'トップへ戻る',
+}
+const backToTopLabel = backToTopLabels[currentLang] ?? backToTopLabels.en
+const tocLabel = currentUI.toc || 'Table of Contents'
 
 const { headings = [] } = Astro.props
 const filteredHeadings = headings.filter(heading => heading.depth >= 1 && heading.depth <= 6)
@@ -21,108 +30,199 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
 ---
 
 {filteredHeadings.length > 0 && (
-  // TOC Container
-  <div
-    id="toc-container"
-    class="mb-6 uno-round-border bg-secondary/5 2xl:(fixed left-0 top-44.5 max-w-[min(calc(50vw-38rem),13rem)] border-none bg-secondary/0)"
-  >
-    {/* Visually Hidden Focusable Checkbox */}
-    <input
-      type="checkbox"
-      id="toc-toggle"
-      class="sr-only"
-      aria-label={currentUI.toc || 'Table of Contents'}
-    />
-    {/* TOC Toggle */}
-    <div class="relative h-12 w-full">
-      <label
-        for="toc-toggle"
-        class="absolute inset-0 flex cursor-pointer items-center 2xl:(static flex c-secondary/60 transition-colors ease-out hover:c-primary)"
-      >
-        {/* Title on Mobile */}
-        <span id="toc-mobile-text">
-          {currentUI.toc}
-        </span>
+  <>
+    {/* TOC Container */}
+    <div
+      id="toc-container"
+      class="mb-6 border border-secondary/15 rounded-md bg-secondary/4 transition-colors xl:(fixed left-6 top-20 mb-0 w-44 rounded-none border-none bg-transparent) 2xl:(left-[max(2rem,calc(50vw-47rem))] w-48)"
+    >
+      {/* Visually Hidden Focusable Checkbox */}
+      <input
+        type="checkbox"
+        id="toc-toggle"
+        class="sr-only"
+        aria-label={tocLabel}
+      />
+      {/* TOC Toggle */}
+      <div class="relative h-11 w-full xl:h-10">
+        <label
+          for="toc-toggle"
+          class="absolute inset-0 flex cursor-pointer items-center justify-between px-3.5 text-3.5 c-primary/90 transition-colors xl:(static justify-start px-0 c-secondary/65 ease-out hover:c-primary) hover:c-primary"
+        >
+          {/* Title + Icon on < xl */}
+          <span id="toc-mobile-text" class="flex items-center gap-2 font-semibold xl:hidden">
+            <TocIcon aria-hidden="true" class="aspect-square w-3.8 shrink-0 c-secondary/80" fill="currentColor" />
+            <span>{tocLabel}</span>
+          </span>
 
-        {/* Icon on Desktop */}
-        <TocIcon
-          id="toc-desktop-icon"
-          aria-hidden="true"
-          class="ml-4 hidden aspect-square w-4.2 2xl:(mt-4 block origin-center active:scale-90!)"
-          fill="currentColor"
-        />
-      </label>
+          {/* Expand/Collapse Chevron on < xl */}
+          <svg
+            id="toc-chevron"
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            fill="none"
+            class="h-4 w-4 shrink-0 c-secondary/70 transition-transform duration-200 xl:hidden"
+          >
+            <path
+              d="M4 6l4 4 4-4"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+
+          {/* Icon + Heading on xl+ */}
+          <span class="hidden items-center gap-2 xl:inline-flex">
+            <TocIcon
+              id="toc-desktop-icon"
+              aria-hidden="true"
+              class="aspect-square w-4 shrink-0 origin-center active:scale-90!"
+              fill="currentColor"
+            />
+            <span class="text-3.2 font-medium tracking-wide">{tocLabel}</span>
+          </span>
+        </label>
+      </div>
+
+      {/* Expandable Content Wrapper with Accordion Animation */}
+      <div id="toc-accordion-wrapper">
+        <nav
+          id="toc-accordion-content"
+          aria-label="Table of Contents"
+        >
+          {/* TOC List */}
+          <ul id="toc-links-list">
+            {normalizedHeadings.map((heading) => {
+              const depth = heading.tocDepth
+              return (
+              <li
+                class:list={{
+                  'ml-0': depth === 0,
+                  'ml-3': depth === 1,
+                  'ml-6': depth === 2,
+                  'ml-9': depth === 3,
+                  'ml-12': depth === 4,
+                  'ml-15': depth >= 5,
+                }}
+              >
+                <a
+                  href={`#${heading.slug}`}
+                  class:list={[
+                    { 'no-heti toc-links-h2': depth === 0 },
+                    { 'no-heti toc-links-h3': depth === 1 },
+                    { 'no-heti toc-links-h4': depth === 2 },
+                    { 'no-heti toc-links-h5': depth === 3 },
+                    { 'no-heti toc-links-h6': depth >= 4 },
+                  ]}
+                >
+                  {heading.text}
+                </a>
+              </li>
+              )
+            })}
+          </ul>
+        </nav>
+      </div>
     </div>
 
-    {/* Expandable Content Wrapper with Accordion Animation */}
-    <div id="toc-accordion-wrapper">
-      <nav
-        id="toc-accordion-content"
-        aria-label="Table of Contents"
+    {/* Lightweight Floating TOC & Back-to-Top Controls on < xl */}
+    <div
+      id="floating-reading-controls"
+      class="pointer-events-none fixed bottom-5 right-4 z-40 flex flex-col translate-y-2 items-end gap-2 op-0 transition-all duration-200 xl:hidden"
+    >
+      <div
+        id="floating-toc-panel"
+        class="hidden max-h-[55vh] w-[min(18rem,calc(100vw-2rem))] overflow-y-auto border border-secondary/15 rounded-md bg-background/98 p-3.5 shadow-lg backdrop-blur-sm"
+        role="region"
+        aria-label={tocLabel}
       >
-        {/* TOC List */}
-        <ul id="toc-links-list">
+        <div class="mb-2 flex items-center justify-between border-b border-secondary/10 pb-2">
+          <span class="text-3.2 c-primary font-semibold">{tocLabel}</span>
+          <button
+            id="floating-toc-close"
+            type="button"
+            class="h-6 w-6 flex items-center justify-center rounded text-4 c-secondary leading-none hover:c-primary"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <ul class="m-0 list-none p-0 space-y-1.5">
           {normalizedHeadings.map((heading) => {
             const depth = heading.tocDepth
             return (
-            <li
-              class:list={{
-                'ml-0': depth === 0,
-                'ml-4': depth === 1,
-                'ml-8': depth === 2,
-                'ml-12': depth === 3,
-                'ml-16': depth === 4,
-                'ml-20': depth >= 5,
-              }}
-            >
-              <a
-                href={`#${heading.slug}`}
-                class:list={[
-                  { 'no-heti toc-links-h2': depth === 0 },
-                  { 'no-heti toc-links-h3': depth === 1 },
-                  { 'no-heti toc-links-h4': depth === 2 },
-                  { 'no-heti toc-links-h5': depth === 3 },
-                  { 'no-heti toc-links-h6': depth >= 4 },
-                ]}
+              <li
+                class:list={{
+                  'ml-0': depth === 0,
+                  'ml-3': depth === 1,
+                  'ml-6': depth >= 2,
+                }}
               >
-                {heading.text}
-              </a>
-            </li>
+                <a
+                  href={`#${heading.slug}`}
+                  class="no-heti floating-toc-link block py-0.5 text-3.3 c-secondary/85 leading-snug no-underline transition-colors hover:c-primary"
+                >
+                  {heading.text}
+                </a>
+              </li>
             )
           })}
         </ul>
-      </nav>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button
+          id="floating-toc-trigger"
+          type="button"
+          class="h-10 w-10 flex items-center justify-center border border-secondary/15 rounded-full bg-background/95 c-secondary shadow-sm backdrop-blur-sm transition-colors hover:(border-primary/30 c-primary)"
+          aria-label={tocLabel}
+          aria-expanded="false"
+          aria-controls="floating-toc-panel"
+        >
+          <TocIcon aria-hidden="true" class="h-4 w-4" fill="currentColor" />
+        </button>
+
+        <button
+          id="floating-top-trigger"
+          type="button"
+          class="h-10 w-10 flex items-center justify-center border border-secondary/15 rounded-full bg-background/95 c-secondary shadow-sm backdrop-blur-sm transition-colors hover:(border-primary/30 c-primary)"
+          aria-label={backToTopLabel}
+        >
+          <TopIcon aria-hidden="true" class="h-4 w-4" fill="currentColor" />
+        </button>
+      </div>
     </div>
-  </div>
+  </>
 )}
 
 <!-- Override heti default styles  >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
 <style>
-#toc-mobile-text {
-  --at-apply: 'ml-4 font-semibold 2xl:hidden';
-}
 #toc-toggle:focus-visible + div label {
   outline: 1.5px solid oklch(var(--un-preset-theme-colors-primary));
   outline-offset: 2px;
 }
+#toc-toggle:checked + div #toc-chevron {
+  transform: rotate(180deg);
+}
 #toc-links-list {
-  --at-apply: 'mb-2.5 mt-1 list-none pl-0 2xl:(mb-1 space-y-1) space-y-1.1';
+  --at-apply: 'mb-2.5 mt-0.5 list-none pl-0 xl:(mb-1 mt-1 space-y-1.2) space-y-1.2';
   scroll-target-group: auto;
 }
 a:target-current {
-    --at-apply: '2xl:(c-primary font-medium)';
+  --at-apply: 'xl:(c-primary font-medium)';
 }
 .toc-links-h2, .toc-links-h3, .toc-links-h4, .toc-links-h5, .toc-links-h6 {
-  --at-apply: 'text-balance text-sm font-normal no-underline after:bottom-0.15em 2xl:(text-3.2 c-secondary/80 hover:c-primary hover:font-medium)';
+  --at-apply: 'block text-balance text-sm leading-snug font-normal no-underline after:bottom-0.15em xl:(text-3.2 c-secondary/75 hover:c-primary hover:font-medium)';
   transition: color 0.15s ease-out, font-weight 0.15s ease-out;
 }
 
 /* Overflow and Scrollbar */
 #toc-toggle:checked ~ #toc-accordion-wrapper #toc-accordion-content {
-  --at-apply: 'overflow-y-auto 2xl:overflow-hidden';
+  --at-apply: 'overflow-y-auto xl:overflow-hidden';
 }
 #toc-accordion-content {
-  --at-apply: 'max-h-59 overflow-hidden pl-4 pr-6 2xl:(max-h-[calc(100vh-27.5rem)] overflow-y-auto scrollbar-hidden)';
+  --at-apply: 'max-h-59 overflow-hidden px-3.5 xl:(max-h-[calc(100vh-14rem)] overflow-y-auto px-0 pr-2 scrollbar-hidden)';
   scrollbar-width: thin;
   scrollbar-color: oklch(var(--un-preset-theme-colors-secondary) / 0.15) transparent;
 }
@@ -130,74 +230,134 @@ a:target-current {
   --at-apply: 'hidden';
 }
 
-/* Mobile Initial State */
+/* Mobile Initial State (< xl) */
 #toc-accordion-wrapper {
   --at-apply: 'grid rows-[0fr]';
-  transition: grid-template-rows 0.3s ease-in-out;
+  transition: grid-template-rows 0.25s ease-in-out;
 }
 #toc-toggle:checked ~ #toc-accordion-wrapper {
-  --at-apply: 'rows-[1fr]';
+  --at-apply: 'rows-[1fr] border-t border-secondary/10 pt-2 xl:(border-t-0 pt-0)';
 }
 
-/* Desktop Initial State */
+/* Desktop Initial State (xl+) */
 #toc-accordion-wrapper {
-  --at-apply: '2xl:rows-[1fr]';
+  --at-apply: 'xl:rows-[1fr]';
 }
 #toc-toggle:checked ~ #toc-accordion-wrapper {
-  --at-apply: '2xl:rows-[0fr]';
+  --at-apply: 'xl:rows-[0fr]';
 }
 </style>
 
 <script>
-const is2xl = window.matchMedia('(min-width: 1536px)')
+const isXl = window.matchMedia('(min-width: 1280px)')
 
 let ticking = false
 let lastLink: Element | null = null
 
-// Find and scroll to the active link
+// Find and scroll to the active link on xl+
 function scrollToActiveLink() {
   const tocList = document.getElementById('toc-links-list')
-  if (!tocList) {
-    ticking = false
-    return
+  if (tocList && isXl.matches && CSS.supports('selector(:target-current)')) {
+    const activeLink = tocList.querySelector('a:target-current')
+    if (activeLink && activeLink !== lastLink) {
+      activeLink.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      lastLink = activeLink
+    }
   }
 
-  const activeLink = tocList.querySelector('a:target-current')
-  if (activeLink && activeLink !== lastLink) {
-    activeLink.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-    lastLink = activeLink
+  // Toggle floating reading controls visibility on < xl
+  const controls = document.getElementById('floating-reading-controls')
+  if (controls) {
+    const show = !isXl.matches && window.scrollY > 260
+    controls.classList.toggle('op-100', show)
+    controls.classList.toggle('op-0', !show)
+    controls.classList.toggle('translate-y-0', show)
+    controls.classList.toggle('translate-y-2', !show)
+    controls.classList.toggle('pointer-events-auto', show)
+    controls.classList.toggle('pointer-events-none', !show)
+    if (!show) {
+      closeFloatingToc()
+    }
   }
 
   ticking = false
 }
 
-// Throttle scroll events
 function handleScroll() {
-  if (!ticking && is2xl.matches) {
+  if (!ticking) {
     window.requestAnimationFrame(scrollToActiveLink)
     ticking = true
   }
 }
 
-// Initialize scroll listener
-function setupAutoScroll() {
-  ticking = false
-  lastLink = null
+function closeFloatingToc() {
+  const panel = document.getElementById('floating-toc-panel')
+  const trigger = document.getElementById('floating-toc-trigger')
+  if (panel && !panel.classList.contains('hidden')) {
+    panel.classList.add('hidden')
+  }
+  if (trigger) {
+    trigger.setAttribute('aria-expanded', 'false')
+  }
+}
 
-  const tocList = document.getElementById('toc-links-list')
-  if (!tocList || !CSS.supports('selector(:target-current)')) {
+function toggleFloatingToc() {
+  const panel = document.getElementById('floating-toc-panel')
+  const trigger = document.getElementById('floating-toc-trigger')
+  if (!panel || !trigger) {
     return
   }
-
-  document.addEventListener('scroll', handleScroll, { passive: true })
+  const willOpen = panel.classList.contains('hidden')
+  panel.classList.toggle('hidden', !willOpen)
+  trigger.setAttribute('aria-expanded', String(willOpen))
 }
 
-// Cleanup listener and reset state
-function cleanupAutoScroll() {
+function handleFloatingClick(e: MouseEvent) {
+  const target = e.target as Element | null
+  if (!target) {
+    return
+  }
+  if (target.closest('#floating-toc-trigger')) {
+    e.stopPropagation()
+    toggleFloatingToc()
+    return
+  }
+  if (target.closest('#floating-toc-close') || target.closest('.floating-toc-link')) {
+    closeFloatingToc()
+    return
+  }
+  if (target.closest('#floating-top-trigger')) {
+    closeFloatingToc()
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    return
+  }
+  if (!target.closest('#floating-toc-panel')) {
+    closeFloatingToc()
+  }
+}
+
+function handleFloatingKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape') {
+    closeFloatingToc()
+  }
+}
+
+function setupTocInteractions() {
+  ticking = false
+  lastLink = null
+  scrollToActiveLink()
+  document.addEventListener('scroll', handleScroll, { passive: true })
+  document.addEventListener('click', handleFloatingClick)
+  document.addEventListener('keydown', handleFloatingKeydown)
+}
+
+function cleanupTocInteractions() {
   document.removeEventListener('scroll', handleScroll)
+  document.removeEventListener('click', handleFloatingClick)
+  document.removeEventListener('keydown', handleFloatingKeydown)
   lastLink = null
 }
 
-document.addEventListener('astro:page-load', setupAutoScroll)
-document.addEventListener('astro:before-swap', cleanupAutoScroll)
+document.addEventListener('astro:page-load', setupTocInteractions)
+document.addEventListener('astro:before-swap', cleanupTocInteractions)
 </script>
