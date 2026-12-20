@@ -501,9 +501,25 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               {
                 name: 'retypeset-prefix-font-urls-with-base',
                 transform(code, id) {
-                  if (!id.endsWith('src/styles/font.css'))
+                  if (!base)
                     return null
-                  return code.replace(/url\("\/fonts\//g, `url("${base}/fonts/`)
+                  if (!id.endsWith('src/styles/font.css') && !id.endsWith('src/styles/font-cjk.css'))
+                    return null
+                  return code.replace(/url\((["']?)\/fonts\//g, `url($1${base}/fonts/`)
+                },
+                generateBundle(_, bundle) {
+                  if (!base)
+                    return
+                  for (const asset of Object.values(bundle)) {
+                    if (asset.type !== 'asset')
+                      continue
+                    if (!asset.fileName.endsWith('.css') || !asset.fileName.includes('font-cjk'))
+                      continue
+                    const source = typeof asset.source === 'string'
+                      ? asset.source
+                      : new TextDecoder().decode(asset.source)
+                    asset.source = source.replace(/url\((["']?)\/fonts\//g, `url($1${base}/fonts/`)
+                  }
                 },
               },
             ],

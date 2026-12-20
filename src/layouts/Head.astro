@@ -3,8 +3,9 @@ import type { Language } from '@/i18n/config'
 import { ClientRouter } from 'astro:transitions'
 import katexCSS from 'katex/dist/katex.min.css?url'
 import { allLocales, base, defaultLocale, themeConfig } from '@/config'
-import { langMap, toHreflang } from '@/i18n/config'
+import { isCjkLocale, langMap, toHreflang } from '@/i18n/config'
 import { ui } from '@/i18n/ui'
+import cjkFontCSS from '@/styles/font-cjk.css?url'
 import { withBase } from '@/utils/base'
 import { getPageInfo, is404Page, shouldNoindex } from '@/utils/page'
 import {
@@ -41,6 +42,7 @@ const {
 const { currentLang, getLocalizedPath } = getPageInfo(Astro.url.pathname)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 const is404 = is404Page(Astro.url.pathname)
+const shouldPreloadCjkSubset = isCjkLocale(currentLang)
 const toOgLocale = (lang: Language) => (langMap[lang]?.[0] ?? lang).replace('-', '_')
 const ogLocale = toOgLocale(currentLang)
 
@@ -199,11 +201,15 @@ const jsonLd = serializeJsonLd({
 <meta name="theme-color" content={metaTheme} />
 
 <!-- Preload -->
-<link rel="preload" href={withBase('/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2', base)} as="font" type="font/woff2" crossorigin />
+{shouldPreloadCjkSubset && (
+  <link rel="preload" href={withBase('/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2', base)} as="font" type="font/woff2" crossorigin />
+)}
 <link rel="preload" href={withBase('/fonts/Snell-Black-SF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={withBase('/fonts/Snell-Bold-SF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={withBase('/fonts/STIX-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={withBase('/fonts/STIX-Italic-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
+<link rel="stylesheet" href={cjkFontCSS} media="print" onload={`this.media='all'`} />
+<noscript><link rel="stylesheet" href={cjkFontCSS} /></noscript>
 {katexEnabled && (
   <>
     <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />

@@ -83,3 +83,6 @@ jobs:
 
       - name: Test per-page hreflang and sitemap alignment
         run: pnpm test:hreflang-sitemap
+
+      - name: Test async CJK font CSS and scoped preload
+        run: pnpm test:font-loading
