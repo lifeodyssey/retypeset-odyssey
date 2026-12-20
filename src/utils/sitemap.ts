@@ -34,6 +34,10 @@ export function shouldIncludeInSitemap(
     return false
   }
 
+  if (new RegExp(`^${localePrefix}/experiments(?:/|$)`).test(path)) {
+    return false
+  }
+
   if (/\/page\/\d+$/.test(path)) {
     return false
   }

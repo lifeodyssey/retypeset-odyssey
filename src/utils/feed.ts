@@ -2,17 +2,15 @@ import type { APIContext, ImageMetadata } from 'astro'
 import type { Language } from '@/i18n/config'
 import { getImage } from 'astro:assets'
 import { Feed } from 'feed'
-import MarkdownIt from 'markdown-it'
 import { parse } from 'node-html-parser'
-import sanitizeHtml from 'sanitize-html'
 import { base, defaultLocale, themeConfig } from '@/config'
 import { getPostPath } from '@/i18n/path'
 import { ui } from '@/i18n/ui'
 import { memoize } from '@/utils/cache'
 import { getPosts, getPostSlug } from '@/utils/content'
 import { getPostDescription } from '@/utils/description'
+import { renderFeedMarkdown, sanitizeFeedHtml } from '@/utils/feed-markdown'
 
-const markdownParser = new MarkdownIt()
 const { title, description, i18nTitle, url, author } = themeConfig.site
 const { follow } = themeConfig.seo ?? {}
 
@@ -149,16 +147,11 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
 
     // Optimize content processing
     const postContent = post.body
-      ? sanitizeHtml(
+      ? sanitizeFeedHtml(
           await fixRelativeImagePaths(
-            // Remove HTML comments before rendering markdown
-            markdownParser.render(post.body.replace(/<!--[\s\S]*?-->/g, '')),
+            renderFeedMarkdown(post.body),
             `${url}${base}/`,
           ),
-          {
-            // Allow <img> tags in feed content
-            allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img']),
-          },
         )
       : ''
 
