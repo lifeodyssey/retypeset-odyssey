@@ -123,6 +123,7 @@ export const base = themeConfig.site.base === '/' ? '' : themeConfig.site.base.r
 export const defaultLocale = themeConfig.global.locale
 export const moreLocales = themeConfig.global.moreLocales
 export const allLocales = [defaultLocale, ...moreLocales]
+export const ogCacheDir: string | false | undefined = undefined
 
 // Pagination
 // Used by posts/notes/journals list pages.

@@ -37,6 +37,16 @@ interface RetypesetOptions {
    * - Omitted: looks for `retypeset.config.yaml` at the project root.
    */
   config?: string
+  /**
+   * Directory to persist content-hashed Open Graph PNGs across builds.
+   *
+   * - Absolute path: used as-is.
+   * - Relative path: resolved against the consumer project root.
+   * - `false`: disables on-disk OG caching.
+   * - Omitted: defaults to `.astro/og-cache` under the project root
+   *   (can still be overridden at runtime via `RETYPESET_OG_CACHE_DIR`).
+   */
+  ogCacheDir?: string | false
 }
 
 /**
@@ -158,6 +168,13 @@ export default function retypesetTheme(options: RetypesetOptions = {}): AstroInt
         //
         // Mirrors the public surface of src/config.ts exactly so any file
         // importing from '@/config' keeps working.
+        const resolvedOgCacheDir: string | false = options.ogCacheDir === false
+          ? false
+          : typeof options.ogCacheDir === 'string' && options.ogCacheDir.trim() !== ''
+            ? (isAbsolute(options.ogCacheDir.trim())
+                ? options.ogCacheDir.trim()
+                : resolvePath(projectRoot, options.ogCacheDir.trim()))
+            : resolvePath(projectRoot, '.astro/og-cache')
         const configJson = JSON.stringify(validated)
         const allLocalesJson = JSON.stringify(allLocales)
         const moreLocalesJson = JSON.stringify(moreLocales)
@@ -167,6 +184,7 @@ export const base = ${JSON.stringify(base)}
 export const defaultLocale = ${JSON.stringify(defaultLocale)}
 export const moreLocales = ${moreLocalesJson}
 export const allLocales = ${allLocalesJson}
+export const ogCacheDir = ${JSON.stringify(resolvedOgCacheDir)}
 export const POSTS_PER_PAGE = 7
 export const NOTES_PER_PAGE = 7
 export const JOURNALS_PER_PAGE = 7
