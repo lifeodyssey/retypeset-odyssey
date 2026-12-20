@@ -1,5 +1,10 @@
 ---
-import GoBackIcon from '@/assets/icons/go-back.svg';
+import GoBackIcon from '@/assets/icons/go-back.svg'
+import { getUI } from '@/i18n/ui'
+import { getPageInfo } from '@/utils/page'
+
+const { currentLang } = getPageInfo(Astro.url.pathname)
+const currentUI = getUI(currentLang)
 ---
 
 <button
@@ -7,7 +12,7 @@ import GoBackIcon from '@/assets/icons/go-back.svg';
   class="hidden"
   lg="absolute left--10 top-3.8 block aspect-square w-4.5 c-secondary/60 transition-colors ease-out hover:c-primary active:scale-90!"
   type="button"
-  aria-label="Go back"
+  aria-label={currentUI.ariaGoBack}
 >
   <GoBackIcon
     aria-hidden="true"

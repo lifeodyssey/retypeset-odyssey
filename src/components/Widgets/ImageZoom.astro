@@ -1,29 +1,20 @@
 ---
+import { getUI } from '@/i18n/ui'
 import { getPageInfo } from '@/utils/page'
 
 const { currentLang } = getPageInfo(Astro.url.pathname)
-
-// Close button and viewer aria-labels by language — kept as an inline lookup
-// matching SearchModal.astro so we don't widen ui.ts for a single widget.
-const closeLabels: Record<string, string> = {
-  zh: '关闭',
-  en: 'Close',
-  ja: '閉じる',
-}
-const viewerLabels: Record<string, string> = {
-  zh: '图片预览',
-  en: 'Image Viewer',
-  ja: '画像ビューアー',
-}
-
-const closeLabel = closeLabels[currentLang] ?? closeLabels.en
-const viewerLabel = viewerLabels[currentLang] ?? viewerLabels.en
+const currentUI = getUI(currentLang)
+const closeLabel = currentUI.ariaClose
+const viewerLabel = currentUI.ariaImageViewer
 ---
 
 <dialog
   id="image-zoom-dialog"
   class="zoom-overlay"
   aria-label={viewerLabel}
+  data-viewer-label={viewerLabel}
+  data-zoom-image-label={currentUI.ariaZoomImage}
+  data-zoom-image-with-alt-label={currentUI.ariaZoomImageWithAlt}
   data-lang={currentLang}
 >
   <button
@@ -54,26 +45,11 @@ function getDialog(): HTMLDialogElement | null {
   return document.getElementById('image-zoom-dialog') as HTMLDialogElement | null
 }
 
-function getLocale(dialog: HTMLDialogElement | null): 'zh' | 'ja' | 'en' {
-  const raw = (dialog?.dataset.lang || document.documentElement.lang || 'en').toLowerCase()
-  if (raw.startsWith('zh')) {
-    return 'zh'
-  }
-  if (raw.startsWith('ja')) {
-    return 'ja'
-  }
-  return 'en'
-}
-
-function getTriggerLabel(img: HTMLImageElement, locale: 'zh' | 'ja' | 'en'): string {
+function getTriggerLabel(img: HTMLImageElement, dialog: HTMLDialogElement | null): string {
   const alt = img.alt.trim()
-  if (locale === 'zh') {
-    return alt ? `放大查看图片：${alt}` : '放大查看图片'
-  }
-  if (locale === 'ja') {
-    return alt ? `画像を拡大表示：${alt}` : '画像を拡大表示'
-  }
-  return alt ? `Zoom image: ${alt}` : 'Zoom image'
+  const withAltTemplate = dialog?.dataset.zoomImageWithAltLabel || 'Zoom image: {alt}'
+  const fallbackLabel = dialog?.dataset.zoomImageLabel || 'Zoom image'
+  return alt ? withAltTemplate.replace('{alt}', alt) : fallbackLabel
 }
 
 function prefersReducedMotion(): boolean {
@@ -93,7 +69,7 @@ function isEligibleImage(img: HTMLImageElement): boolean {
     && img.height >= MIN_ZOOM_DIMENSION
 }
 
-function wrapImage(img: HTMLImageElement, locale: 'zh' | 'ja' | 'en') {
+function wrapImage(img: HTMLImageElement, dialog: HTMLDialogElement | null) {
   if (!isEligibleImage(img)) {
     return
   }
@@ -107,7 +83,7 @@ function wrapImage(img: HTMLImageElement, locale: 'zh' | 'ja' | 'en') {
   trigger.type = 'button'
   trigger.className = 'zoom-trigger'
   trigger.setAttribute('aria-haspopup', 'dialog')
-  trigger.setAttribute('aria-label', getTriggerLabel(img, locale))
+  trigger.setAttribute('aria-label', getTriggerLabel(img, dialog))
 
   parent.insertBefore(trigger, img)
   trigger.appendChild(img)
@@ -145,7 +121,6 @@ function setupImageZoom() {
     })
   }
 
-  const locale = getLocale(dialog)
   const images = Array.from(document.querySelectorAll<HTMLImageElement>('.heti img'))
 
   for (const img of images) {
@@ -154,13 +129,13 @@ function setupImageZoom() {
     }
 
     if (img.complete) {
-      wrapImage(img, locale)
+      wrapImage(img, dialog)
     }
     else if (!pendingImages.has(img)) {
       pendingImages.add(img)
       img.addEventListener('load', () => {
         pendingImages.delete(img)
-        wrapImage(img, getLocale(getDialog()))
+        wrapImage(img, getDialog())
       }, { once: true })
     }
   }

@@ -1,4 +1,7 @@
 ---
+import { getUI } from '@/i18n/ui'
+import { getPageInfo } from '@/utils/page'
+
 interface Props {
   currentPage: number
   totalPages: number
@@ -7,6 +10,8 @@ interface Props {
 }
 
 const { currentPage, totalPages, baseUrl, pagePrefix } = Astro.props
+const { currentLang } = getPageInfo(Astro.url.pathname)
+const currentUI = getUI(currentLang)
 
 // Generate page URL - page 1 has no suffix, others have /2, /3, etc.
 function getPageUrl(page: number): string {
@@ -49,7 +54,7 @@ const visiblePages = getVisiblePages()
 {totalPages > 1 && (
   <nav
     class="pagination"
-    aria-label="Pagination"
+    aria-label={currentUI.ariaPagination}
     data-base-url={baseUrl}
     data-total-pages={totalPages}
     data-page-prefix={pagePrefix}
@@ -58,16 +63,16 @@ const visiblePages = getVisiblePages()
       {/* Previous button */}
       {hasPrev
 ? (
-        <a href={prevUrl} class="pagination-btn" aria-label="Previous page">
-          <span class="pagination-arrow">‹</span>
+        <a href={prevUrl} class="pagination-btn" aria-label={currentUI.ariaPreviousPage}>
+          <span class="pagination-arrow" aria-hidden="true">‹</span>
           <span class="pagination-text">Prev</span>
         </a>
       )
 : (
-        <span class="pagination-btn disabled" aria-disabled="true">
-          <span class="pagination-arrow">‹</span>
+        <button type="button" class="pagination-btn disabled" disabled aria-label={currentUI.ariaPreviousPage}>
+          <span class="pagination-arrow" aria-hidden="true">‹</span>
           <span class="pagination-text">Prev</span>
-        </span>
+        </button>
       )}
 
       {/* Page numbers */}
@@ -77,14 +82,14 @@ const visiblePages = getVisiblePages()
             <a href={getPageUrl(1)} class="pagination-page">1</a>
             {visiblePages[0] > 2 && (
               <div class="pagination-ellipsis-wrapper">
-                <button type="button" class="pagination-ellipsis" aria-label="Jump to page">•••</button>
+                <button type="button" class="pagination-ellipsis" aria-label={currentUI.ariaJumpToPage}>•••</button>
                 <input
                   type="number"
                   class="pagination-input"
                   min="1"
                   max={totalPages}
                   placeholder="Go"
-                  aria-label="Enter page number"
+                  aria-label={currentUI.ariaEnterPageNumber}
                 />
               </div>
             )}
@@ -105,14 +110,14 @@ const visiblePages = getVisiblePages()
           <>
             {visiblePages[visiblePages.length - 1] < totalPages - 1 && (
               <div class="pagination-ellipsis-wrapper">
-                <button type="button" class="pagination-ellipsis" aria-label="Jump to page">•••</button>
+                <button type="button" class="pagination-ellipsis" aria-label={currentUI.ariaJumpToPage}>•••</button>
                 <input
                   type="number"
                   class="pagination-input"
                   min="1"
                   max={totalPages}
                   placeholder="Go"
-                  aria-label="Enter page number"
+                  aria-label={currentUI.ariaEnterPageNumber}
                 />
               </div>
             )}
@@ -124,16 +129,16 @@ const visiblePages = getVisiblePages()
       {/* Next button */}
       {hasNext
 ? (
-        <a href={nextUrl} class="pagination-btn" aria-label="Next page">
+        <a href={nextUrl} class="pagination-btn" aria-label={currentUI.ariaNextPage}>
           <span class="pagination-text">Next</span>
-          <span class="pagination-arrow">›</span>
+          <span class="pagination-arrow" aria-hidden="true">›</span>
         </a>
       )
 : (
-        <span class="pagination-btn disabled" aria-disabled="true">
+        <button type="button" class="pagination-btn disabled" disabled aria-label={currentUI.ariaNextPage}>
           <span class="pagination-text">Next</span>
-          <span class="pagination-arrow">›</span>
-        </span>
+          <span class="pagination-arrow" aria-hidden="true">›</span>
+        </button>
       )}
     </div>
   </nav>
@@ -154,7 +159,7 @@ const visiblePages = getVisiblePages()
 }
 
 .pagination-btn.disabled {
-  --at-apply: 'c-tertiary/35 cursor-not-allowed hover:c-tertiary/35';
+  --at-apply: 'border-none bg-transparent c-tertiary/35 cursor-not-allowed hover:c-tertiary/35';
 }
 
 .pagination-arrow {
@@ -181,7 +186,7 @@ const visiblePages = getVisiblePages()
 }
 
 .pagination-ellipsis-wrapper {
-  --at-apply: 'relative';
+  --at-apply: 'relative flex items-center';
 }
 
 .pagination-ellipsis {
@@ -194,7 +199,7 @@ const visiblePages = getVisiblePages()
 }
 
 .pagination-input {
-  --at-apply: 'absolute top-0 left-0 w-12 h-9 text-sm text-center rounded c-primary bg-secondary/10 border border-secondary/30 outline-none transition-all duration-200 opacity-0 invisible font-serif';
+  --at-apply: 'absolute top-0 left-0 w-12 h-9 text-sm text-center rounded c-primary bg-secondary/10 border border-secondary/30 outline-none transition-[opacity,border-color] duration-200 opacity-0 invisible font-serif';
 }
 
 .pagination-input:focus {
@@ -207,7 +212,7 @@ const visiblePages = getVisiblePages()
 }
 
 .pagination-input.active {
-  --at-apply: 'opacity-100 visible';
+  --at-apply: 'static opacity-100 visible';
 }
 
 /* Hide number input spinners */
@@ -224,6 +229,7 @@ const visiblePages = getVisiblePages()
 
 <script>
 document.addEventListener('astro:page-load', initPagination)
+initPagination()
 
 function initPagination() {
   const nav = document.querySelector('.pagination') as HTMLElement | null
@@ -233,25 +239,27 @@ function initPagination() {
   nav.dataset.paginationBound = 'true'
 
   const baseUrl = nav.dataset.baseUrl || ''
-  const totalPages = parseInt(nav.dataset.totalPages || '1', 10)
+  const totalPages = Number.parseInt(nav.dataset.totalPages || '1', 10)
   const pagePrefix = nav.dataset.pagePrefix || ''
 
-  document.querySelectorAll('.pagination-ellipsis').forEach((btn) => {
+  nav.querySelectorAll<HTMLButtonElement>('.pagination-ellipsis').forEach((btn) => {
     btn.addEventListener('click', () => {
       const wrapper = btn.closest('.pagination-ellipsis-wrapper')
-      const input = wrapper?.querySelector('.pagination-input') as HTMLInputElement | null
+      const input = wrapper?.querySelector<HTMLInputElement>('.pagination-input')
       if (!input)
         return
 
-      btn.classList.add('hidden')
+      // Reveal input synchronously before focusing so browsers never drop focus
       input.classList.add('active')
+      void input.offsetWidth
       input.focus()
+      btn.classList.add('hidden')
     })
   })
 
-  document.querySelectorAll<HTMLInputElement>('.pagination-input').forEach((input) => {
+  nav.querySelectorAll<HTMLInputElement>('.pagination-input').forEach((input) => {
     const wrapper = input.closest('.pagination-ellipsis-wrapper')
-    const btn = wrapper?.querySelector('.pagination-ellipsis')
+    const btn = wrapper?.querySelector<HTMLButtonElement>('.pagination-ellipsis')
 
     input.addEventListener('blur', () => {
       input.classList.remove('active')
@@ -262,7 +270,7 @@ function initPagination() {
     input.addEventListener('keydown', (e: KeyboardEvent) => {
       if (e.key === 'Enter') {
         e.preventDefault()
-        const page = parseInt(input.value, 10)
+        const page = Number.parseInt(input.value, 10)
         if (page >= 1 && page <= totalPages) {
           const cleanBase = baseUrl.replace(/\/$/, '')
           const url = page === 1
@@ -274,7 +282,14 @@ function initPagination() {
         }
       }
       else if (e.key === 'Escape') {
-        input.blur()
+        e.preventDefault()
+        btn?.classList.remove('hidden')
+        if (btn) {
+          void btn.offsetWidth
+          btn.focus()
+        }
+        input.classList.remove('active')
+        input.value = ''
       }
     })
   })

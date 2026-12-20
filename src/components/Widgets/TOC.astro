@@ -2,7 +2,7 @@
 import type { MarkdownHeading } from 'astro'
 import TocIcon from '@/assets/icons/toc-icon.svg'
 import TopIcon from '@/assets/icons/top-icon.svg'
-import { ui } from '@/i18n/ui'
+import { getUI } from '@/i18n/ui'
 import { getPageInfo } from '@/utils/page'
 
 interface Props {
@@ -10,15 +10,10 @@ interface Props {
 }
 
 const { currentLang } = getPageInfo(Astro.url.pathname)
-const currentUI = ui[currentLang as keyof typeof ui] ?? {}
-const tocLabel = currentUI.toc || 'Table of Contents'
-
-const backToTopLabels: Record<string, string> = {
-  zh: '返回顶部',
-  en: 'Back to top',
-  ja: 'トップへ戻る',
-}
-const backToTopLabel = backToTopLabels[currentLang] ?? backToTopLabels.en
+const currentUI = getUI(currentLang)
+const tocLabel = currentUI.toc
+const backToTopLabel = currentUI.ariaBackToTop
+const closeLabel = currentUI.ariaClose
 
 const { headings = [] } = Astro.props
 const filteredHeadings = headings.filter(heading => heading.depth >= 1 && heading.depth <= 6)
@@ -138,7 +133,7 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
             id="floating-toc-close"
             type="button"
             class="h-6 w-6 flex items-center justify-center rounded text-4 c-secondary leading-none hover:c-primary"
-            aria-label="Close"
+            aria-label={closeLabel}
           >
             ×
           </button>

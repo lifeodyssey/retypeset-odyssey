@@ -1,4 +1,5 @@
 import { SKIP, visit } from 'unist-util-visit'
+import { getAriaLabels, resolveVFileLocale } from '../i18n/aria.mjs'
 
 const copyIcon = {
   type: 'element',
@@ -44,8 +45,13 @@ const checkIcon = {
   ],
 }
 
-export function rehypeCodeCopyButton() {
-  return (tree) => {
+export function rehypeCodeCopyButton(options = {}) {
+  const { defaultLocale = 'en' } = options
+
+  return (tree, file) => {
+    const locale = resolveVFileLocale(file, defaultLocale)
+    const copyLabel = getAriaLabels(locale).ariaCopyCode
+
     visit(tree, 'element', (node, index, parent) => {
       if (node.tagName !== 'pre' || node.children?.[0]?.tagName !== 'code' || !parent) {
         return
@@ -68,7 +74,7 @@ export function rehypeCodeCopyButton() {
             properties: {
               'className': ['code-copy-button'],
               'type': 'button',
-              'aria-label': 'Copy code',
+              'aria-label': copyLabel,
             },
             children: [copyIcon, checkIcon],
           },

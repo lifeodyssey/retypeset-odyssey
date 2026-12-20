@@ -1,6 +1,29 @@
 import type { Language } from '@/i18n/config'
+import { ariaLabels } from './aria.mjs'
 
-interface Translation {
+export interface AriaLabels {
+  ariaSiteChrome: string
+  ariaSiteNavigation: string
+  ariaSkipToContent: string
+  ariaSwitchLanguage: string
+  ariaToggleTheme: string
+  ariaGoBack: string
+  ariaBackToTop: string
+  ariaClose: string
+  ariaImageViewer: string
+  ariaZoomImage: string
+  ariaZoomImageWithAlt: string
+  ariaYearNavigation: string
+  ariaPagination: string
+  ariaPreviousPage: string
+  ariaNextPage: string
+  ariaJumpToPage: string
+  ariaEnterPageNumber: string
+  ariaCopyCode: string
+  ariaLinkToHeading: string
+}
+
+export interface Translation extends AriaLabels {
   title: string
   subtitle: string
   description: string
@@ -40,6 +63,7 @@ interface Translation {
 
 export const ui: Record<Language, Translation> = {
   'de': {
+    ...ariaLabels.en,
     title: 'Neusatz',
     subtitle: 'Die Schönheit der Typografie wiederbeleben',
     description: 'Retypeset ist ein statisches Blog-Theme basierend auf dem Astro-Framework, auf Deutsch bekannt als "Neusatz". Dieses Theme, inspiriert von traditioneller Typografie, etabliert einen neuen visuellen Standard und gestaltet alle Seiten neu, um ein Leseerlebnis ähnlich dem gedruckter Bücher zu schaffen und die Schönheit des Satzes wiederzubeleben. Jedes Element ist bis ins kleinste Detail durchdacht, Eleganz zeigt sich auch im kleinsten Raum.',
@@ -53,6 +77,7 @@ export const ui: Record<Language, Translation> = {
     toc: 'Inhaltsverzeichnis',
   },
   'en': {
+    ...ariaLabels.en,
     title: 'Life Odyssey',
     subtitle: 'A journey through life, technology, and reflections',
     description: 'A personal blog about life, technology, and reflections.',
@@ -90,6 +115,7 @@ export const ui: Record<Language, Translation> = {
     categoryDescription: 'Browse all posts in the "{category}" category.',
   },
   'es': {
+    ...ariaLabels.en,
     title: 'Retipografía',
     subtitle: 'Reviviendo la belleza tipográfica',
     description: 'Retypeset es un tema de blog estático basado en el framework Astro. Inspirado por Typography, Retypeset establece un nuevo estándar visual y reimagina el diseño de todas las páginas, creando una experiencia de lectura similar a la de los libros impresos, reviviendo la belleza de la tipografía. Detalles en cada mirada, elegancia en cada espacio.',
@@ -103,6 +129,7 @@ export const ui: Record<Language, Translation> = {
     toc: 'Índice',
   },
   'fr': {
+    ...ariaLabels.en,
     title: 'Retypographie',
     subtitle: 'Raviver la beauté de la typographie',
     description: 'Retypeset est un thème de blog statique basé sur le framework Astro, connu en français sous le nom de "Retypographie". Ce thème, inspiré par la typographie traditionnelle, établit une nouvelle norme visuelle et réorganise toutes les pages pour créer une expérience de lecture semblable à celle des livres imprimés, ravivant ainsi la beauté de la mise en page. Chaque élément est soigné dans les moindres détails, l\'élégance se manifeste dans les plus petits espaces.',
@@ -116,6 +143,7 @@ export const ui: Record<Language, Translation> = {
     toc: 'Table des matières',
   },
   'ja': {
+    ...ariaLabels.ja,
     title: 'Life Odyssey',
     subtitle: '人生、技術、そして思索の旅',
     description: '人生、技術、思索についての個人ブログ。',
@@ -153,6 +181,7 @@ export const ui: Record<Language, Translation> = {
     categoryDescription: 'カテゴリー「{category}」に属する記事の一覧。',
   },
   'ko': {
+    ...ariaLabels.en,
     title: '재조판',
     subtitle: '판형의 아름다움을 재현하다',
     description: 'Retypeset은 Astro 프레임워크를 기반으로 한 정적 블로그 테마로, 한국어로는 "재조판"이라고 합니다. 이 테마는 활판 인쇄에서 디자인 영감을 얻어, 새로운 시각적 기준을 확립하고 모든 페이지를 재구성하여 종이책과 같은 독서 경험을 제공하며 판형의 아름다움을 되살립니다. 모든 것이 세부적인 디테일이며, 작은 공간에서도 우아함이 느껴집니다.',
@@ -166,6 +195,7 @@ export const ui: Record<Language, Translation> = {
     toc: '목차',
   },
   'pl': {
+    ...ariaLabels.en,
     title: 'Przeskład',
     subtitle: 'Ożywiając piękno typografii',
     description: 'Retypeset to statyczny motyw bloga oparty na frameworku Astro, w języku polskim znany jako "Przeskład". Ten motyw, inspirowany typografią drukarską, ustanawia nowy standard wizualny i reorganizuje wszystkie strony, tworząc doświadczenie czytelnicze przypominające papierowe książki, przywracając piękno układu tekstu. Każdy element jest dopracowany w szczegółach, elegancja zawarta w najmniejszej przestrzeni.',
@@ -179,6 +209,7 @@ export const ui: Record<Language, Translation> = {
     toc: 'Spis treści',
   },
   'pt': {
+    ...ariaLabels.en,
     title: 'Retipografia',
     subtitle: 'Reviva a beleza da tipografia',
     description: 'Retypeset é um tema de blog estático baseado no framework Astro. Inspirado pela tipografia, o Retypeset estabelece um novo padrão visual e reimagina o layout de todas as páginas, criando uma experiência de leitura reminiscente de livros físicos, revivendo a beleza da tipografia. Cada detalhe é visível, elegância em cada espaço.',
@@ -192,6 +223,7 @@ export const ui: Record<Language, Translation> = {
     toc: 'Sumário',
   },
   'ru': {
+    ...ariaLabels.en,
     title: 'Переверстка',
     subtitle: 'Возрождая красоту типографики',
     description: 'Retypeset — это статическая тема блога, основанная на фреймворке Astro. Вдохновленная Typography, Retypeset устанавливает новый визуальный стандарт и переосмысливает компоновку всех страниц, создавая опыт чтения, напоминающий печатные книги, возрождая красоту типографики. Детали в каждом взгляде, элегантность в каждом пространстве.',
@@ -200,11 +232,12 @@ export const ui: Record<Language, Translation> = {
     about: 'О себе',
     search: 'Поиск',
     searchPlaceholder: 'Введите для поиска...',
-    searchNoResults: 'Результаты не найдены',
     searchResultsFound: 'результатов',
+    searchNoResults: 'Результаты не найдены',
     toc: 'Оглавление',
   },
   'zh': {
+    ...ariaLabels.zh,
     title: 'Life Odyssey',
     subtitle: '记录生活、技术与思考的个人博客',
     description: '关于生活、技术与思考的个人博客。',
@@ -242,6 +275,7 @@ export const ui: Record<Language, Translation> = {
     categoryDescription: '浏览「{category}」分类下的全部文章。',
   },
   'zh-tw': {
+    ...ariaLabels.en,
     title: '重新編排',
     subtitle: '再現版式之美',
     description: 'Retypeset是一款基於Astro框架的靜態部落格主題，中文名為重新編排。本主題以活版印字為設計靈感，通過建立全新的視覺規範，對所有頁面進行重新編排，打造紙質書頁般的閱讀體驗，再現版式之美。所見皆為細節，方寸盡顯優雅。',
@@ -272,4 +306,8 @@ export const ui: Record<Language, Translation> = {
     tagDescription: '瀏覽標籤「{tag}」下的全部文章與相關內容。',
     categoryDescription: '瀏覽「{category}」分類下的全部文章。',
   },
+}
+
+export function getUI(lang: string): Translation {
+  return ui[lang as Language] ?? ui.en
 }
