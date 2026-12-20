@@ -45,8 +45,14 @@ jobs:
       - name: Test GA4 async script and conditional Partytown
         run: pnpm test:analytics-partytown
 
+      - name: Test llms.txt helpers and Markdown sanitizer
+        run: pnpm test:llms
+
       - name: Build
         run: pnpm build
 
       - name: Test generated localized feed links
         run: pnpm test:footer-output
+
+      - name: Test generated localized llms.txt outputs
+        run: pnpm test:llms-output

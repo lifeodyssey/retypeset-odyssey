@@ -120,9 +120,10 @@ seo:
     alumniOf: []
     worksFor: ''
     sameAs: []
-  # /llms.txt featured post slugs (canonical URL slugs). Empty = all default-locale posts.
+  # /llms.txt featured post slugs (canonical URL slugs) and recent post window.
   llms:
     featured: []
+    recentCount: 10
 
 # ---- FOOTER -----------------------------------------------------------------
 footer:

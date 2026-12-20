@@ -144,8 +144,10 @@ export const ThemeConfigSchema = z.object({
         .prefault({}),
       llms: z
         .object({
-          // Post slugs listed first in /llms.txt. Empty = all default-locale posts.
+          // Post slugs listed first in /llms.txt. Empty = recent posts only.
           featured: z.array(z.string()).optional().default([]),
+          // Number of recent non-featured posts included after featured posts.
+          recentCount: z.number().int().min(0).optional().default(10),
         })
         .prefault({}),
     })
