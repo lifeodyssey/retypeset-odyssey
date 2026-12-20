@@ -4,7 +4,7 @@ import type { Journal } from '@/types'
 import PostDate from '@/components/PostDate.astro'
 import { getJournalPath } from '@/i18n/path'
 import { getJournalSlug } from '@/utils/content'
-import { getJournalListDescription } from '@/utils/description'
+import { getJournalDescription } from '@/utils/description'
 
 export interface Props {
   journals: Journal[]
@@ -17,14 +17,14 @@ const { journals, lang } = Astro.props
 <ul>
   {journals.map((journal) => {
     const slug = getJournalSlug(journal)
-    const description = getJournalListDescription(journal)
+    const excerpt = getJournalDescription(journal, 'list')
 
     return (
-      <li class="mb-5.5 lg:mb-7.5">
+      <li class="mb-5.5 border-b border-secondary/10 pb-5.5 last:mb-0 lg:(mb-6.5 pb-6.5) last:border-b-0 last:pb-0">
         {/* journal title */}
-        <h3 class="inline transition-colors hover:c-primary">
+        <h3 class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
           <a
-            class="cjk:tracking-wide lg:font-medium lg:text-4.25"
+            class="text-4.15 leading-snug lg:text-4.5 cjk:tracking-wide"
             href={getJournalPath(slug, lang)}
             transition:name={`journal-${slug}${lang ? `-${lang}` : ''}`}
             data-disable-theme-toggle-transition
@@ -35,7 +35,7 @@ const { journals, lang } = Astro.props
 
         {/* journal time */}
         <div
-          class="py-0.8 text-3.5 font-time"
+          class="mt-1 text-3.3 c-secondary/70 font-time"
           transition:name={`journal-time-${slug}${lang ? `-${lang}` : ''}`}
           data-disable-theme-toggle-transition
         >
@@ -47,12 +47,11 @@ const { journals, lang } = Astro.props
         </div>
 
         {/* journal description */}
-        <div class="heti hidden lg:block">
-          {/* Only pre-`<!-- more -->` Markdown HTML uses set:html; plain text renders escaped inside <p>. */}
-          {description.isHtml
-            ? <Fragment set:html={description.content} />
-            : description.content && <p>{description.content}</p>}
-        </div>
+        {excerpt && (
+          <p class="line-clamp-2 mt-2 text-3.5 c-secondary/85 leading-relaxed lg:(line-clamp-3 text-3.75) cjk:tracking-wide">
+            {excerpt}
+          </p>
+        )}
       </li>
     )
   })}

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import process from 'node:process'
 import { test } from 'node:test'
-import { getEntryDescription, getEntryListDescription } from '../src/utils/description.ts'
+import { getEntryDescription } from '../src/utils/description.ts'
 
-test('frontmatter description is treated as plain text for list views and escaped in getEntryDescription', () => {
+test('frontmatter description is returned as plain text across all scenes without double-escaping', () => {
   const entry = {
     data: {
       description: 'Summary <span data-canary="desc-html">marker</span> & Array<T>',
@@ -11,25 +14,16 @@ test('frontmatter description is treated as plain text for list views and escape
     body: 'Body text that should not be used when description is set.',
   }
 
-  const listDesc = getEntryListDescription(entry)
-  assert.deepEqual(listDesc, {
-    content: 'Summary <span data-canary="desc-html">marker</span> & Array<T>',
-    isHtml: false,
-  })
-
-  const listHtml = getEntryDescription(entry, 'list')
-  assert.equal(
-    listHtml,
-    '<p>Summary &lt;span data-canary=&quot;desc-html&quot;&gt;marker&lt;/span&gt; &amp; Array&lt;T&gt;</p>',
-  )
-  assert.doesNotMatch(listHtml, /<span\b/i)
-
-  // meta and feed scenes keep unescaped plain text (no double-escaping)
+  assert.equal(getEntryDescription(entry, 'list'), entry.data.description)
   assert.equal(getEntryDescription(entry, 'meta'), entry.data.description)
   assert.equal(getEntryDescription(entry, 'feed'), entry.data.description)
+  assert.equal(
+    getEntryDescription(entry, 'og'),
+    'Summary marker & Array',
+  )
 })
 
-test('pre-<!-- more --> excerpts preserve structured Markdown HTML while escaping raw HTML tags', () => {
+test('pre-<!-- more --> excerpts normalize to plain text without raw HTML wrappers', () => {
   const entry = {
     data: {
       lang: 'en',
@@ -48,25 +42,21 @@ test('pre-<!-- more --> excerpts preserve structured Markdown HTML while escapin
     ].join('\n'),
   }
 
-  const listDesc = getEntryListDescription(entry)
-  assert.equal(listDesc.isHtml, true)
-  assert.match(listDesc.content, /<strong>bold<\/strong>/)
-  assert.match(listDesc.content, /<blockquote>/)
-  assert.match(listDesc.content, /<ul>/)
-  assert.match(listDesc.content, /&lt;span data-canary=&quot;more-html&quot;&gt;marker&lt;\/span&gt;/)
-  assert.doesNotMatch(listDesc.content, /<span\b/i)
-  assert.doesNotMatch(listDesc.content, /Rest of the article/)
+  const listDesc = getEntryDescription(entry, 'list')
+  assert.doesNotMatch(listDesc, /<blockquote>|<ul>|<li>|<strong>|<p>/i)
+  assert.match(listDesc, /Intro with bold/)
+  assert.match(listDesc, /Quoted insight/)
+  assert.match(listDesc, /First item · Second item/)
+  assert.match(listDesc, /<span data-canary="more-html">marker<\/span>/)
+  assert.doesNotMatch(listDesc, /Rest of the article/)
 
-  // getEntryDescription(..., 'list') returns the same safe Markdown HTML
-  assert.equal(getEntryDescription(entry, 'list'), listDesc.content)
-
-  // Non-list scenes return plain text without HTML tags
+  // Non-list scenes also return plain text without HTML tags
   const metaDesc = getEntryDescription(entry, 'meta')
   assert.doesNotMatch(metaDesc, /<blockquote>|<ul>|<strong>/)
   assert.match(metaDesc, /Quoted insight/)
 })
 
-test('plain fallback excerpts without <!-- more --> are never treated as raw HTML', () => {
+test('plain fallback excerpts without <!-- more --> return plain text preserving angle brackets', () => {
   const entry = {
     data: {
       lang: 'en',
@@ -74,24 +64,12 @@ test('plain fallback excerpts without <!-- more --> are never treated as raw HTM
     body: 'Body text <span data-canary="body-html">marker</span> and `Array<T>` without a more marker.',
   }
 
-  const listDesc = getEntryListDescription(entry)
-  assert.equal(listDesc.isHtml, false)
-  assert.match(listDesc.content, /<span data-canary="body-html">marker<\/span>/)
-  assert.match(listDesc.content, /Array<T>/)
-
-  const listHtml = getEntryDescription(entry, 'list')
-  assert.match(listHtml, /^<p>.*<\/p>$/)
-  assert.match(listHtml, /&lt;span data-canary=&quot;body-html&quot;&gt;marker&lt;\/span&gt;/)
-  assert.match(listHtml, /Array&lt;T&gt;/)
-  assert.doesNotMatch(listHtml, /<span\b/i)
-
-  // meta, og, and feed scenes return unescaped plain text
-  const metaDesc = getEntryDescription(entry, 'meta')
-  assert.match(metaDesc, /<span data-canary="body-html">marker<\/span>/)
-  const ogDesc = getEntryDescription(entry, 'og')
-  assert.match(ogDesc, /<span data-canary="body-html">marker<\/span>/)
-  const feedDesc = getEntryDescription(entry, 'feed')
-  assert.match(feedDesc, /<span data-canary="body-html">marker<\/span>/)
+  for (const scene of ['list', 'meta', 'og', 'feed'] as const) {
+    const desc = getEntryDescription(entry, scene)
+    assert.doesNotMatch(desc, /^<p>.*<\/p>$/)
+    assert.match(desc, /<span data-canary="body-html">marker<\/span>/)
+    assert.match(desc, /Array<T>/)
+  }
 })
 
 test('empty description and empty body return empty string safely', () => {
@@ -100,7 +78,25 @@ test('empty description and empty body return empty string safely', () => {
     body: '',
   }
 
-  assert.deepEqual(getEntryListDescription(entry), { content: '', isHtml: false })
   assert.equal(getEntryDescription(entry, 'list'), '')
   assert.equal(getEntryDescription(entry, 'meta'), '')
+  assert.equal(getEntryDescription(entry, 'og'), '')
+  assert.equal(getEntryDescription(entry, 'feed'), '')
+})
+
+test('listing components never inject excerpts with set:html', () => {
+  const listComponents = [
+    'src/components/PostList.astro',
+    'src/components/NoteList.astro',
+    'src/components/JournalList.astro',
+  ]
+
+  for (const relPath of listComponents) {
+    const source = readFileSync(path.resolve(process.cwd(), relPath), 'utf8')
+    assert.doesNotMatch(
+      source,
+      /\bset:html\b/,
+      `${relPath} must not use set:html for list excerpts`,
+    )
+  }
 })
