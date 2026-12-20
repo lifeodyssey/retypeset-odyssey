@@ -159,6 +159,24 @@ The full schema lives in [`src/config-schema.ts`](./src/config-schema.ts) and th
 
 Drop any folder under `content/` (e.g. `content/tech/`) and the integration will auto-discover it, generate `/tech` as the list page and `/tech/<slug>` as detail pages — no code change needed. Folders prefixed with `_` or `.` are ignored, so `content/_drafts/` is a natural place to stash in-progress work. Disable a folder by setting `collections.<name>.enabled: false`, and give it a per-language tagline with `collections.<name>.intro.{zh,en,ja}` just like the built-ins.
 
+### Open Graph image caching (CI)
+
+Generated Open Graph PNGs (`/og/*.png`) are cached by a SHA-256 content hash (covering title, description, font file hashes, logo file hash, and render options) in `.astro/og-cache` under your project root. Entries with `draft: true` are excluded from OG generation, and stale cache files that no longer match any published page are pruned automatically during `astro build`.
+
+- **Override cache location**: pass `retypeset({ ogCacheDir: '.cache/og' })` in `astro.config.ts` (or `ogCacheDir: false` to disable), or set `RETYPESET_OG_CACHE_DIR` at build time (`RETYPESET_OG_CACHE_DIR=false` disables caching).
+- **Persist across CI builds**: cache `.astro/og-cache` in GitHub Actions so incremental builds skip rendering unchanged OG images. For consumer repositories:
+
+```yaml
+- name: Cache Open Graph images
+  uses: actions/cache@v4
+  with:
+    path: .astro/og-cache
+    key: og-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'retypeset.config.yaml', 'public/icons/og-logo.png') }}-${{ github.sha }}
+    restore-keys: |
+      og-cache-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'retypeset.config.yaml', 'public/icons/og-logo.png') }}-
+      og-cache-${{ runner.os }}-
+```
+
 ## For AI agents
 
 The theme ships its own agent-facing docs, so an AI coding agent can configure
