@@ -57,6 +57,9 @@ jobs:
       - name: Test Markdown image loading attributes
         run: pnpm test:image-processor
 
+      - name: Test pre-indexed taxonomy lookups
+        run: pnpm test:taxonomy
+
       - name: Test OG draft filtering and persistent cache
         run: pnpm test:og
 
