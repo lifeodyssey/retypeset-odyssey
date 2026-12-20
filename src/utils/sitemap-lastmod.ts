@@ -1,6 +1,5 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { relative, resolve as resolvePath } from 'node:path'
-import fg from 'fast-glob'
 import yaml from 'yaml'
 
 /**
@@ -141,6 +140,58 @@ function buildByLang(
   return byLang
 }
 
+function listMarkdownFiles(rootDir: string): string[] {
+  const results: string[] = []
+  const visitedDirs = new Set<string>()
+  const walk = (currentDir: string) => {
+    let realDir: string
+    try {
+      realDir = realpathSync(currentDir)
+    }
+    catch {
+      return
+    }
+    if (visitedDirs.has(realDir)) {
+      return
+    }
+    visitedDirs.add(realDir)
+
+    let entries
+    try {
+      entries = readdirSync(currentDir, { withFileTypes: true })
+    }
+    catch {
+      return
+    }
+    for (const entry of entries) {
+      if (entry.name.startsWith('.')) {
+        continue
+      }
+      const fullPath = resolvePath(currentDir, entry.name)
+      let isDir = entry.isDirectory()
+      let isFile = entry.isFile()
+      if (entry.isSymbolicLink()) {
+        try {
+          const stats = statSync(fullPath)
+          isDir = stats.isDirectory()
+          isFile = stats.isFile()
+        }
+        catch {
+          continue
+        }
+      }
+      if (isDir) {
+        walk(fullPath)
+      }
+      else if (isFile && /\.(?:md|mdx)$/.test(entry.name)) {
+        results.push(relative(rootDir, fullPath))
+      }
+    }
+  }
+  walk(rootDir)
+  return results
+}
+
 export function buildLastmodMap(options: BuildLastmodMapOptions): Map<string, string> {
   const { projectRoot, enabledBuiltIns, dynamicFolders, allLocales, defaultLocale, base } = options
   const map = new Map<string, string>()
@@ -152,7 +203,7 @@ export function buildLastmodMap(options: BuildLastmodMapOptions): Map<string, st
 
   for (const { kind, dir } of collections) {
     const absDir = resolvePath(projectRoot, dir)
-    const files = fg.sync('**/*.{md,mdx}', { cwd: absDir, dot: false })
+    const files = listMarkdownFiles(absDir)
 
     const groups = new Map<string, ContentEntry[]>()
 
