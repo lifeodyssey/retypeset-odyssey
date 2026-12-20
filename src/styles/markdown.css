@@ -56,10 +56,16 @@
 
 /* Images */
 .heti :where(img:not(.no-heti):not(.no-heti *)) {
-  --at-apply: 'mx-auto cursor-zoom-in';
+  --at-apply: 'mx-auto';
 }
-.heti :where(img:not(figure img):not(.no-heti):not(.no-heti *)) {
+.heti :where(img:not(figure img):not(.zoom-trigger img):not(.no-heti):not(.no-heti *)) {
   --at-apply: 'my-6';
+}
+.heti :where(.zoom-trigger:not(figure .zoom-trigger)) {
+  --at-apply: 'my-6';
+}
+.heti :where(.zoom-trigger img) {
+  --at-apply: 'block my-0 cursor-zoom-in';
 }
 .heti :where(figure) {
   --at-apply: 'my-6 w-full';
@@ -67,10 +73,10 @@
 .heti :where(figcaption) {
   --at-apply: 'mt-2.5 text-center text-sm c-secondary/80';
 }
-.heti :is(h1, h2, h3, h4, h5, h6, img, figure) + :is(img, figure) {
+.heti :is(h1, h2, h3, h4, h5, h6, img, figure, .zoom-trigger) + :is(img, figure, .zoom-trigger) {
   --at-apply: 'mt-4';
 }
-.heti :is(img, figure):has(+ :is(img, figure)) {
+.heti :is(img, figure, .zoom-trigger):has(+ :is(img, figure, .zoom-trigger)) {
   --at-apply: 'mb-4';
 }
 
