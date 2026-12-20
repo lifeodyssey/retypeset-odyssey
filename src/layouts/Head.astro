@@ -349,14 +349,24 @@ const jsonLd = serializeJsonLd({
         window.__retypesetGaInitialized = true
         window.gtag('js', new Date())
 
-        if (customGoogleAnalyticsJS) {
-          window.gtag('config', googleAnalyticsID, {
-            transport_url: new URL(customGoogleAnalyticsJS).origin,
+        const gaConfig = customGoogleAnalyticsJS
+          ? {
+              send_page_view: false,
+              transport_url: new URL(customGoogleAnalyticsJS).origin,
+            }
+          : {
+              send_page_view: false,
+            }
+
+        window.gtag('config', googleAnalyticsID, gaConfig)
+
+        document.addEventListener('astro:page-load', () => {
+          window.gtag('event', 'page_view', {
+            page_location: window.location.href,
+            page_path: window.location.pathname + window.location.search,
+            page_title: document.title,
           })
-        }
-        else {
-          window.gtag('config', googleAnalyticsID)
-        }
+        })
       }
     </script>
   </>

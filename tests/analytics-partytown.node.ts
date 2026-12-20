@@ -140,22 +140,157 @@ test('GA4 build renders plain async and inline scripts without Partytown assets 
   assert.equal(gaInit.getAttribute('type'), undefined, 'inline GA4 script must not have type="text/partytown"')
   assert.ok(gaInit.textContent.includes('G-TEST123456'), 'inline GA4 script must embed googleAnalyticsID')
 
-  const mockWindow: Record<string, unknown> = { URL }
+  const listeners: Record<string, Array<() => void>> = {}
+  const mockLocation = {
+    href: 'https://zhenjia.dev/',
+    pathname: '/',
+    search: '',
+  }
+  const mockDocument = {
+    title: 'Home | Retypeset',
+    addEventListener(event: string, listener: () => void) {
+      listeners[event] ??= []
+      listeners[event].push(listener)
+    },
+  }
+  const mockWindow: Record<string, unknown> = {
+    URL,
+    location: mockLocation,
+    document: mockDocument,
+  }
   mockWindow.window = mockWindow
   const context = vm.createContext(mockWindow)
   vm.runInContext(gaInit.textContent, context)
   assert.equal(typeof mockWindow.gtag, 'function', 'inline GA4 script must define window.gtag')
   assert.ok(Array.isArray(mockWindow.dataLayer), 'inline GA4 script must initialize window.dataLayer')
-  const entries = (mockWindow.dataLayer as IArguments[]).map(args => [...args])
+  const entries = (mockWindow.dataLayer as IArguments[]).map(args => structuredClone([...args]))
   assert.equal(entries.length, 2, 'inline GA4 script must queue js and config calls')
   assert.equal(entries[0][0], 'js')
-  assert.deepEqual(entries[1], ['config', 'G-TEST123456'])
+  assert.deepEqual(entries[1], ['config', 'G-TEST123456', { send_page_view: false }])
+  assert.equal(listeners['astro:page-load']?.length, 1, 'must register a single astro:page-load listener')
 
-  // Re-running the inline script must not duplicate js/config setup
+  // Re-running the inline script must not duplicate js/config setup or listeners
   vm.runInContext(gaInit.textContent, context)
   assert.equal((mockWindow.dataLayer as unknown[]).length, 2, 're-running GA4 init script must not duplicate setup')
+  assert.equal(listeners['astro:page-load']?.length, 1, 're-running GA4 init script must not register duplicate listeners')
+
+  // Initial load and subsequent SPA navigations emit one page_view each with updated route metadata
+  for (const listener of listeners['astro:page-load']) {
+    listener()
+  }
+  mockLocation.href = 'https://zhenjia.dev/posts/hello?ref=home'
+  mockLocation.pathname = '/posts/hello'
+  mockLocation.search = '?ref=home'
+  mockDocument.title = 'Hello | Retypeset'
+  for (const listener of listeners['astro:page-load']) {
+    listener()
+  }
+  mockLocation.href = 'https://zhenjia.dev/about'
+  mockLocation.pathname = '/about'
+  mockLocation.search = ''
+  mockDocument.title = 'About | Retypeset'
+  for (const listener of listeners['astro:page-load']) {
+    listener()
+  }
+
+  const allEntries = Array.from(mockWindow.dataLayer as IArguments[], args => structuredClone([...args]))
+  const pageViews = allEntries.filter(entry => entry[0] === 'event' && entry[1] === 'page_view')
+  assert.deepEqual(pageViews, [
+    ['event', 'page_view', {
+      page_location: 'https://zhenjia.dev/',
+      page_path: '/',
+      page_title: 'Home | Retypeset',
+    }],
+    ['event', 'page_view', {
+      page_location: 'https://zhenjia.dev/posts/hello?ref=home',
+      page_path: '/posts/hello?ref=home',
+      page_title: 'Hello | Retypeset',
+    }],
+    ['event', 'page_view', {
+      page_location: 'https://zhenjia.dev/about',
+      page_path: '/about',
+      page_title: 'About | Retypeset',
+    }],
+  ])
 
   // robots.txt should not disallow /~partytown/ when Partytown is not enabled
   const robotsTxt = await readFile(join(outDir, 'robots.txt'), 'utf8')
   assert.ok(!robotsTxt.includes('/~partytown/'), 'robots.txt must not disallow /~partytown/ when Partytown is omitted')
+})
+
+test('GA4 build with customGoogleAnalyticsJS preserves transport_url alongside send_page_view: false', async (t) => {
+  const tempDir = await mkdtemp(join(tmpdir(), 'retypeset-ga4-custom-'))
+  t.after(() => rm(tempDir, { recursive: true, force: true }))
+
+  const configPath = join(tempDir, 'retypeset.config.yaml')
+  const astroConfigPath = join(tempDir, 'astro.config.mjs')
+  const outDir = join(tempDir, 'dist')
+  const repoRoot = fileURLToPath(new URL('../', import.meta.url))
+  const integrationUrl = new URL('../integration.ts', import.meta.url).href
+  const customJsUrl = 'https://analytics.example.com/gtag/js?id=G-CUSTOM1234'
+
+  await writeFile(
+    configPath,
+    [
+      'seo:',
+      '  googleAnalyticsID: G-CUSTOM1234',
+      'preload:',
+      `  customGoogleAnalyticsJS: ${JSON.stringify(customJsUrl)}`,
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+
+  await writeFile(
+    astroConfigPath,
+    [
+      `import retypeset from ${JSON.stringify(integrationUrl)}`,
+      'export default {',
+      `  outDir: ${JSON.stringify(outDir)},`,
+      `  integrations: [retypeset({ config: ${JSON.stringify(configPath)} })],`,
+      '}',
+      '',
+    ].join('\n'),
+    'utf8',
+  )
+
+  await execFile(
+    'pnpm',
+    ['exec', 'astro', 'build', '--config', relative(repoRoot, astroConfigPath)],
+    { cwd: repoRoot, maxBuffer: 10 * 1024 * 1024 },
+  )
+
+  const indexHtml = await readFile(join(outDir, 'index.html'), 'utf8')
+  const doc = parse(indexHtml)
+
+  const gaExternal = doc.querySelector(`head script[src="${customJsUrl}"]`)
+  assert.ok(gaExternal, 'must render the external GA4 script tag with customGoogleAnalyticsJS')
+  assert.ok(gaExternal.hasAttribute('async'), 'external GA4 script must have async attribute')
+
+  const inlineScripts = doc.querySelectorAll('head script:not([src])')
+  const gaInit = inlineScripts.find(s => s.textContent.includes('dataLayer') && s.textContent.includes('gtag'))
+  assert.ok(gaInit, 'must render the inline GA4 initialization script')
+
+  const listeners: Record<string, Array<() => void>> = {}
+  const mockWindow: Record<string, unknown> = {
+    URL,
+    location: { href: 'https://zhenjia.dev/', pathname: '/', search: '' },
+    document: {
+      title: 'Home',
+      addEventListener(event: string, listener: () => void) {
+        listeners[event] ??= []
+        listeners[event].push(listener)
+      },
+    },
+  }
+  mockWindow.window = mockWindow
+  const context = vm.createContext(mockWindow)
+  vm.runInContext(gaInit.textContent, context)
+
+  const entries = (mockWindow.dataLayer as IArguments[]).map(args => structuredClone([...args]))
+  assert.deepEqual(entries[1], ['config', 'G-CUSTOM1234', {
+    send_page_view: false,
+    transport_url: 'https://analytics.example.com',
+  }])
+  assert.equal(listeners['astro:page-load']?.length, 1)
 })
