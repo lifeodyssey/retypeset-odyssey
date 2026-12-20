@@ -19,7 +19,7 @@ import { allLocales, defaultLocale } from '@/config'
 export type DynamicEntry = CollectionEntry<'posts'>
 
 export interface DynamicEntryWithMeta extends DynamicEntry {
-  remarkPluginFrontmatter: { minutes: number }
+  remarkPluginFrontmatter: { minutes: number, hasMath?: boolean }
 }
 
 export interface DynamicGroup {
@@ -132,7 +132,7 @@ async function attachMeta(entry: DynamicEntry): Promise<DynamicEntryWithMeta> {
   const { remarkPluginFrontmatter } = await render(entry)
   return {
     ...entry,
-    remarkPluginFrontmatter: remarkPluginFrontmatter as { minutes: number },
+    remarkPluginFrontmatter: remarkPluginFrontmatter as { minutes: number, hasMath?: boolean },
   }
 }
 

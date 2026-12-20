@@ -22,6 +22,7 @@ interface Props {
   postSlug?: string
   supportedLangs?: Language[]
   noindex?: boolean
+  hasMath?: boolean
   article?: {
     type: 'Article' | 'BlogPosting'
     published?: Date
@@ -37,6 +38,7 @@ const {
   postSlug,
   supportedLangs = [],
   noindex: noindexProp = false,
+  hasMath = false,
   article,
 } = Astro.props
 const { currentLang, getLocalizedPath } = getPageInfo(Astro.url.pathname)
@@ -210,7 +212,7 @@ const jsonLd = serializeJsonLd({
 <link rel="preload" href={withBase('/fonts/STIX-Italic-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href={cjkFontCSS} media="print" onload={`this.media='all'`} />
 <noscript><link rel="stylesheet" href={cjkFontCSS} /></noscript>
-{katexEnabled && (
+{katexEnabled && hasMath && (
   <>
     <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />
     <noscript><link rel="stylesheet" href={katexCSS} /></noscript>

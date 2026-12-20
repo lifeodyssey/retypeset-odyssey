@@ -86,3 +86,6 @@ jobs:
 
       - name: Test async CJK font CSS and scoped preload
         run: pnpm test:font-loading
+
+      - name: Test per-page KaTeX stylesheet gating
+        run: pnpm test:katex-gating

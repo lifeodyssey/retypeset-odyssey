@@ -23,6 +23,7 @@ import { rehypeHeadingAnchor } from './src/plugins/rehype-heading-anchor.mjs'
 import { rehypeImageProcessor } from './src/plugins/rehype-image-processor.mjs'
 import { rehypeScrollableRegions } from './src/plugins/rehype-scrollable-regions.mjs'
 import { remarkContainerDirectives } from './src/plugins/remark-container-directives.mjs'
+import { remarkHasMath } from './src/plugins/remark-has-math.mjs'
 import { remarkLeafDirectives } from './src/plugins/remark-leaf-directives.mjs'
 import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs'
 import { addXDefaultSitemapLink, shouldIncludeInSitemap } from './src/utils/sitemap'
@@ -420,6 +421,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               remarkPlugins: [
                 remarkDirective,
                 remarkMath,
+                remarkHasMath,
                 remarkContainerDirectives,
                 remarkLeafDirectives,
                 remarkReadingTime,
