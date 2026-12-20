@@ -46,7 +46,7 @@ const ogLocale = toOgLocale(currentLang)
 const { title, subtitle, description, i18nTitle, author, favicon } = themeConfig.site
 const { mode: defaultMode, light: { background: lightMode }, dark: { background: darkMode } } = themeConfig.color
 const { katex: katexEnabled, reduceMotion } = themeConfig.global
-const { verification = {}, twitterID = '', googleAnalyticsID = '', umamiAnalyticsID = '', cloudflareAnalyticsToken = '', apiflashKey = '' } = themeConfig.seo ?? {}
+const { verification = {}, twitterID = '', googleAnalyticsID = '', umamiAnalyticsID = '', cloudflareAnalyticsToken = '' } = themeConfig.seo ?? {}
 const { google = '', bing = '', yandex = '', baidu = '' } = verification
 const { customGoogleAnalyticsJS = '', customUmamiAnalyticsJS = '' } = themeConfig.preload ?? {}
 
@@ -79,9 +79,7 @@ const rssFeedHref = getLocalizedPath('/rss.xml')
 const atomFeedHref = getLocalizedPath('/atom.xml')
 const pageImage = postSlug
   ? new URL(withBase(`/og/${postSlug}.png`, base), themeConfig.site.url)
-  : apiflashKey
-    ? `https://api.apiflash.com/v1/urltoimage?access_key=${apiflashKey}&url=${canonicalUrl}&format=png&width=1500&height=788&ttl=259200&wait_until=network_idle&no_tracking=true`
-    : new URL(withBase('/og/site.png', base), themeConfig.site.url)
+  : new URL(withBase('/og/site.png', base), themeConfig.site.url)
 
 const siteRoot = new URL(getSiteRootPath(), themeConfig.site.url)
 const authorUrl = new URL(getAlternatePath('/about', defaultLocale, defaultLocale), themeConfig.site.url)

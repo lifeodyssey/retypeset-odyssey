@@ -96,6 +96,7 @@ export interface ThemeConfig {
       feedID?: string
       userID?: string
     }
+    /** @deprecated Ignored to prevent exposing API credentials in public HTML meta tags. Non-post pages always use `/og/site.png`. */
     apiflashKey?: string
     person?: {
       name?: string

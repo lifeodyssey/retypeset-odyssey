@@ -142,6 +142,14 @@ export default function retypesetTheme(options: RetypesetOptions = {}): AstroInt
         const merged = deepMerge(mergedDefaults, userConfig)
         const validated = ThemeConfigSchema.parse(merged)
 
+        if (validated.seo.apiflashKey.trim().length > 0) {
+          console.warn(
+            '[retypeset-odyssey] `seo.apiflashKey` is deprecated and ignored to prevent exposing API credentials in public HTML meta tags. '
+            + 'Non-post pages always use the build-time `/og/site.png` image.',
+          )
+          validated.seo.apiflashKey = ''
+        }
+
         const base = validated.site.base === '/' ? '' : validated.site.base.replace(/\/$/, '')
         const defaultLocale = validated.global.locale
         const moreLocales = validated.global.moreLocales
