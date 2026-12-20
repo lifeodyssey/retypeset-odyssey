@@ -11,6 +11,7 @@ import ImageZoom from '@/components/Widgets/ImageZoom.astro'
 import MediaEmbed from '@/components/Widgets/MediaEmbed.astro'
 import SoundEffect from '@/components/Widgets/SoundEffect.astro'
 import { themeConfig } from '@/config'
+import { getUI } from '@/i18n/ui'
 import Head from '@/layouts/Head.astro'
 import { getPageInfo } from '@/utils/page'
 import '@/styles/comment.css'
@@ -53,12 +54,8 @@ const fontStyle = themeConfig.global.fontStyle === 'serif' ? 'font-serif' : 'fon
 const MarginBottom = isPost && themeConfig.comment.enabled
   ? 'mb-10' // Post page with comment
   : 'mb-12' // Other pages without comment
-const skipToContentLabels: Record<string, string> = {
-  zh: '跳至正文',
-  en: 'Skip to main content',
-  ja: '本文へスキップ',
-}
-const skipToContentLabel = skipToContentLabels[currentLang] ?? skipToContentLabels.en
+const currentUI = getUI(currentLang)
+const skipToContentLabel = currentUI.ariaSkipToContent
 ---
 
 <html

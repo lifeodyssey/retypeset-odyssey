@@ -1,7 +1,7 @@
 ---
 import { allLocales } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
-import { ui } from '@/i18n/ui'
+import { getUI } from '@/i18n/ui'
 import Layout from '@/layouts/Layout.astro'
 import { getTimelineByYear } from '@/utils/content'
 
@@ -12,7 +12,7 @@ export async function getStaticPaths() {
 }
 
 const currentLang = getLangFromLocale(Astro.currentLocale)
-const currentUI = ui[currentLang as keyof typeof ui] ?? {}
+const currentUI = getUI(currentLang)
 
 const byYear = await getTimelineByYear(currentLang)
 const years = [...byYear.keys()]
@@ -94,7 +94,7 @@ const dateFmt = new Intl.DateTimeFormat(currentLang, {
       </div>
 
       <aside class="mt-5 hidden xl:sticky xl:top-20 xl:block xl:self-start">
-        <nav aria-label="Year navigation">
+        <nav aria-label={currentUI.ariaYearNavigation}>
           <ul class="m-0 list-none p-0 leading-9">
             {years.map(year => (
               <li>

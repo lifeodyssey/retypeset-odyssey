@@ -1,7 +1,12 @@
 import { SKIP, visit } from 'unist-util-visit'
+import { formatHeadingAnchorLabel, resolveVFileLocale } from '../i18n/aria.mjs'
 
-export function rehypeHeadingAnchor() {
-  return (tree) => {
+export function rehypeHeadingAnchor(options = {}) {
+  const { defaultLocale = 'en' } = options
+
+  return (tree, file) => {
+    const locale = resolveVFileLocale(file, defaultLocale)
+
     visit(tree, 'element', (node) => {
       if (['h1', 'h2', 'h3', 'h4'].includes(node.tagName) && node.properties?.id) {
         // Extract heading text
@@ -18,7 +23,7 @@ export function rehypeHeadingAnchor() {
             href: `#${node.properties.id}`,
             className: ['heading-anchor-link'],
             ariaLabel: headingText
-              ? `Link to ${headingText}`
+              ? formatHeadingAnchorLabel(locale, headingText)
               : undefined,
           },
           children: [{

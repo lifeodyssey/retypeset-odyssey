@@ -1,12 +1,12 @@
 ---
 import { base } from '@/config'
-import { ui } from '@/i18n/ui'
+import { getUI } from '@/i18n/ui'
 import { normalizeBase } from '@/utils/base'
 import { getPageInfo } from '@/utils/page'
 
 const normalizedBase = normalizeBase(base)
 const { currentLang } = getPageInfo(Astro.url.pathname)
-const currentUI = ui[currentLang as keyof typeof ui] ?? {}
+const currentUI = getUI(currentLang)
 
 // Input placeholder — librarian's note tone, doubles as empty-state hint.
 const placeholderText: Record<string, string> = {
@@ -15,19 +15,10 @@ const placeholderText: Record<string, string> = {
   ja: '「agent」や「translate」で試してみてください…',
 }
 const inputPlaceholder = placeholderText[currentLang] ?? placeholderText.en
-
-// Close button aria-label by language — kept as an inline lookup so we
-// don't have to widen the theme's Translation interface in ui.ts for a
-// single component.
-const closeLabels: Record<string, string> = {
-  zh: '关闭',
-  en: 'Close',
-  ja: '閉じる',
-}
-const closeLabel = closeLabels[currentLang] ?? closeLabels.en
+const closeLabel = currentUI.ariaClose
 ---
 
-<dialog id="search-modal" class="search-modal" aria-label={currentUI.search || 'Search'}>
+<dialog id="search-modal" class="search-modal" aria-label={currentUI.search}>
   <div class="modal-card">
     <button
       type="button"
