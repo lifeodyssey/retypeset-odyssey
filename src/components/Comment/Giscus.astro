@@ -24,6 +24,11 @@ const pathWithoutBase = base && currentPath.startsWith(base)
 const matchedLang = Object.keys(giscusLocaleMap).find(code => pathWithoutBase.startsWith(`/${code}/`))
 const lang = (matchedLang ?? defaultLocale) as keyof typeof giscusLocaleMap
 
+const siteOrigin = new URL(themeConfig.site.url).origin
+const basePrefix = base ? (base.startsWith('/') ? base : `/${base}`) : ''
+const themeLight = `${siteOrigin}${basePrefix}/giscus/theme-light.css`
+const themeDark = `${siteOrigin}${basePrefix}/giscus/theme-dark.css`
+
 const giscusConfig = {
   repo,
   repoId,
@@ -42,6 +47,8 @@ const giscusConfig = {
   id="giscus"
   class="giscus mt-16"
   data-config={JSON.stringify(giscusConfig)}
+  data-theme-light={themeLight}
+  data-theme-dark={themeDark}
 />
 
 <!-- Giscus Script >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->
@@ -50,9 +57,21 @@ let giscusContainer: HTMLElement | null = null
 
 function getThemeUrl() {
   const isDark = document.documentElement.classList.contains('dark')
-  return isDark
-    ? `https://cdn.jsdelivr.net/gh/radishzzz/astro-theme-retypeset@master/public/giscus/theme-dark.css`
-    : `https://cdn.jsdelivr.net/gh/radishzzz/astro-theme-retypeset@master/public/giscus/theme-light.css`
+  const fallbackTheme = isDark ? 'dark' : 'light'
+
+  if (typeof window !== 'undefined' && window.location?.protocol && window.location.protocol !== 'https:') {
+    return fallbackTheme
+  }
+
+  const customTheme = isDark
+    ? giscusContainer?.dataset.themeDark
+    : giscusContainer?.dataset.themeLight
+
+  if (!customTheme || !customTheme.startsWith('https://')) {
+    return fallbackTheme
+  }
+
+  return customTheme
 }
 
 function updateGiscusTheme() {
