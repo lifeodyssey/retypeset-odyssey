@@ -43,11 +43,17 @@ export interface PostGroup {
   byLang: Partial<Record<Language, CollectionEntry<'posts'>>>
 }
 
-async function _getPostGroups(): Promise<PostGroup[]> {
-  const posts = await getCollection(
+async function _getPublishedPosts(): Promise<CollectionEntry<'posts'>[]> {
+  return getCollection(
     'posts',
     ({ data }: CollectionEntry<'posts'>) => !data.draft,
   )
+}
+
+const getPublishedPosts = memoize(_getPublishedPosts)
+
+async function _getPostGroups(): Promise<PostGroup[]> {
+  const posts = await getPublishedPosts()
 
   const groups = new Map<string, CollectionEntry<'posts'>[]>()
   for (const post of posts) {
@@ -660,20 +666,60 @@ async function _getPostsByTag(tag: string, lang?: Language) {
 
 export const getPostsByTag = memoize(_getPostsByTag)
 
+async function _getTagSupportedLangsIndex(): Promise<Map<string, Language[]>> {
+  const groups = await getPostGroups()
+  const tagLangSets = new Map<string, Set<Language>>()
+
+  for (const group of groups) {
+    for (const locale of allLocales) {
+      const tags = group.byLang[locale]?.data.tags
+      if (!tags)
+        continue
+      for (const tag of tags) {
+        let langs = tagLangSets.get(tag)
+        if (!langs) {
+          langs = new Set()
+          tagLangSets.set(tag, langs)
+        }
+        langs.add(locale)
+      }
+    }
+  }
+
+  const index = new Map<string, Language[]>()
+  for (const [tag, langs] of tagLangSets) {
+    index.set(tag, allLocales.filter(locale => langs.has(locale)))
+  }
+  return index
+}
+
+const getTagSupportedLangsIndex = memoize(_getTagSupportedLangsIndex)
+
 /**
  * Check which languages support a specific tag
  *
  * @param tag The tag name to check language support for
  * @returns Array of language codes that support the specified tag
  */
-async function _getTagSupportedLangs(tag: string): Promise<Language[]> {
-  const groups = await getPostGroups()
-  return allLocales.filter(locale =>
-    groups.some(group => group.byLang[locale]?.data.tags?.includes(tag)),
-  )
+export async function getTagSupportedLangs(tag: string): Promise<Language[]> {
+  const index = await getTagSupportedLangsIndex()
+  return index.get(tag) ?? []
 }
 
-export const getTagSupportedLangs = memoize(_getTagSupportedLangs)
+async function _getSciencePosts(): Promise<Post[]> {
+  const allPosts = import.meta.env.DEV
+    ? await getCollection(
+        'posts',
+        ({ data }: CollectionEntry<'posts'>) => import.meta.env.DEV || !data.draft,
+      )
+    : await getPublishedPosts()
+
+  const sciencePosts = allPosts.filter(post => getPostCategory(post) === 'science')
+  const enhancedPosts = await Promise.all(sciencePosts.map(addMetaToPost))
+  return enhancedPosts.sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf())
+}
+
+const getSciencePosts = memoize(_getSciencePosts)
 
 /**
  * Get posts filtered by category (tech, life, or science)
@@ -686,16 +732,7 @@ export const getTagSupportedLangs = memoize(_getTagSupportedLangs)
 async function _getPostsByCategory(category: PostCategory, lang?: Language) {
   // Science category shows all posts regardless of language
   if (category === 'science') {
-    const allPosts = await getCollection(
-      'posts',
-      ({ data }: CollectionEntry<'posts'>) => {
-        return import.meta.env.DEV || !data.draft
-      },
-    )
-    const enhancedPosts = await Promise.all(allPosts.map(addMetaToPost))
-    return enhancedPosts
-      .filter(post => getPostCategory(post) === category)
-      .sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf())
+    return getSciencePosts()
   }
 
   // Tech and Life categories filter by language
@@ -729,29 +766,77 @@ async function _getCategoriesWithCounts(lang?: Language): Promise<CategoryWithCo
 
 export const getCategoriesWithCounts = memoize(_getCategoriesWithCounts)
 
+interface CategorySupportedLangsIndex {
+  system: Map<PostCategory, Language[]>
+  user: Map<string, Language[]>
+}
+
+async function _getCategorySupportedLangsIndex(): Promise<CategorySupportedLangsIndex> {
+  const posts = await getPublishedPosts()
+  const systemLangSets = new Map<PostCategory, Set<Language>>()
+  const userLangSets = new Map<string, Set<Language>>()
+  const localeSet = new Set<string>(allLocales)
+
+  for (const post of posts) {
+    const postLang = post.data.lang
+    const matchedLocales: readonly Language[] = postLang === ''
+      ? allLocales
+      : localeSet.has(postLang)
+        ? [postLang as Language]
+        : []
+
+    if (matchedLocales.length === 0)
+      continue
+
+    const postCategory = getPostCategory(post)
+    let sysLangs = systemLangSets.get(postCategory)
+    if (!sysLangs) {
+      sysLangs = new Set()
+      systemLangSets.set(postCategory, sysLangs)
+    }
+    for (const locale of matchedLocales) {
+      sysLangs.add(locale)
+    }
+
+    const cats = post.data.categories || []
+    const list = Array.isArray(cats) ? cats : [cats]
+    for (const name of list) {
+      let userLangs = userLangSets.get(name)
+      if (!userLangs) {
+        userLangs = new Set()
+        userLangSets.set(name, userLangs)
+      }
+      for (const locale of matchedLocales) {
+        userLangs.add(locale)
+      }
+    }
+  }
+
+  const system = new Map<PostCategory, Language[]>()
+  for (const [category, langs] of systemLangSets) {
+    system.set(category, allLocales.filter(locale => langs.has(locale)))
+  }
+
+  const user = new Map<string, Language[]>()
+  for (const [name, langs] of userLangSets) {
+    user.set(name, allLocales.filter(locale => langs.has(locale)))
+  }
+
+  return { system, user }
+}
+
+const getCategorySupportedLangsIndex = memoize(_getCategorySupportedLangsIndex)
+
 /**
  * Check which languages support a specific category
  *
  * @param category The category to check language support for
  * @returns Array of language codes that have posts in the specified category
  */
-async function _getCategorySupportedLangs(category: PostCategory): Promise<Language[]> {
-  const posts = await getCollection(
-    'posts',
-    ({ data }) => !data.draft,
-  )
-  const { allLocales } = await import('@/config')
-
-  return allLocales.filter(locale =>
-    posts.some((post) => {
-      const postCategory = getPostCategory(post)
-      return postCategory === category
-        && (post.data.lang === locale || post.data.lang === '')
-    }),
-  )
+export async function getCategorySupportedLangs(category: PostCategory): Promise<Language[]> {
+  const { system } = await getCategorySupportedLangsIndex()
+  return system.get(category) ?? []
 }
-
-export const getCategorySupportedLangs = memoize(_getCategorySupportedLangs)
 
 /**
  * User-defined category with post count interface
@@ -921,21 +1006,7 @@ async function _getTimelineByYear(lang?: Language): Promise<Map<number, Timeline
 
 export const getTimelineByYear = memoize(_getTimelineByYear)
 
-async function _getUserCategorySupportedLangs(name: string): Promise<Language[]> {
-  const posts = await getCollection(
-    'posts',
-    ({ data }: CollectionEntry<'posts'>) => !data.draft,
-  )
-  const { allLocales } = await import('@/config')
-
-  return allLocales.filter(locale =>
-    posts.some((post) => {
-      const cats = post.data.categories || []
-      const list = Array.isArray(cats) ? cats : [cats]
-      return list.includes(name)
-        && (post.data.lang === locale || post.data.lang === '')
-    }),
-  )
+export async function getUserCategorySupportedLangs(name: string): Promise<Language[]> {
+  const { user } = await getCategorySupportedLangsIndex()
+  return user.get(name) ?? []
 }
-
-export const getUserCategorySupportedLangs = memoize(_getUserCategorySupportedLangs)
