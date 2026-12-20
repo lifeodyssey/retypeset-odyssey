@@ -138,7 +138,7 @@ interface DescribableEntry {
   body?: string
 }
 
-function getEntryDescription(
+export function getEntryDescription(
   entry: DescribableEntry,
   scene: ExcerptScene,
 ): string {
@@ -186,19 +186,9 @@ function getEntryDescription(
 
   const renderedContent = markdownParser.render(cleanContent)
 
-  // For 'list' scene with an explicit <!-- more --> marker, return the
-  // *rendered HTML* (not stripped text) so blockquotes, lists, and
-  // paragraphs keep their structure on the homepage post list. The
-  // consumer (PostList / NoteList / JournalList) injects this via
-  // `<Fragment set:html={…} />` inside a `heti` typography wrapper.
-  // Other scenes (og, meta, feed) still receive plain text because they
-  // feed single-line metadata / RSS where HTML would leak through as raw
-  // tags.
-  if (scene === 'list' && moreIndex !== undefined) {
-    return renderedContent
-  }
-
-  // Otherwise, apply truncation
+  // Always normalize to clean plain-text excerpt (including 'list' with
+  // <!-- more -->) so long Markdown lists, blockquotes, or code snippets
+  // never break vertical rhythm across posts on the home feed.
   return getExcerpt(renderedContent, lang, scene)
 }
 

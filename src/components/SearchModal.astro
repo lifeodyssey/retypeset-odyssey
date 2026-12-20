@@ -254,9 +254,17 @@ document.addEventListener('keydown', (e) => {
   max-height: min(calc(100dvh - 16vh - 2rem), 560px);
   background: var(--sm-bg);
   color: var(--sm-fg);
-  /* No shadow — the paper aesthetic prefers a hairline frame over a lift. */
-  box-shadow: none;
+  /* Soft paper elevation shadow so the dialog lifts cleanly above the page. */
+  box-shadow:
+    0 14px 38px -10px color-mix(in oklch, black 16%, transparent),
+    0 4px 12px -4px color-mix(in oklch, black 8%, transparent);
   overflow: visible;
+}
+
+html.dark .search-modal {
+  box-shadow:
+    0 18px 44px -10px color-mix(in oklch, black 55%, transparent),
+    0 4px 16px -4px color-mix(in oklch, black 35%, transparent);
 }
 
 .search-modal::backdrop {

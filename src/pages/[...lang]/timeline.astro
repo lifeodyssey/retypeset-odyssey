@@ -30,7 +30,7 @@ const dateFmt = new Intl.DateTimeFormat(currentLang, {
 
 <Layout postTitle={currentUI.timeline || 'Timeline'}>
   <section class="mb-7.5">
-    <h1 class="mb-2 text-5 font-bold cjk:tracking-wide lg:text-6">
+    <h1 class="mb-2 text-5 font-bold lg:text-6 cjk:tracking-wide">
       {currentUI.timeline || 'Timeline'}
     </h1>
     <p class="mb-6 text-3.5 c-secondary">
@@ -56,10 +56,10 @@ const dateFmt = new Intl.DateTimeFormat(currentLang, {
             {/* Year as the only sectional heading. font-time is Snell-Bold
                 for Latin numerals — the brand's "page number" register —
                 so the year looks engraved rather than declared. */}
-            <h2 class="mb-3 text-4.5 font-time c-primary tabular-nums">
+            <h2 class="mb-3 text-4.5 c-primary font-time tabular-nums">
               {year}
             </h2>
-            <ul class="list-none p-0 m-0 no-heti">
+            <ul class="no-heti m-0 list-none p-0">
               {byYear.get(year)!.map(entry => (
                 <li>
                   <a
@@ -72,14 +72,14 @@ const dateFmt = new Intl.DateTimeFormat(currentLang, {
                   >
                     <time
                       datetime={entry.date.toISOString()}
-                      class="shrink-0 min-w-12 text-3.5 font-time c-muted tabular-nums"
+                      class="min-w-12 shrink-0 text-3.5 c-muted font-time tabular-nums"
                     >
                       {dateFmt.format(entry.date)}
                     </time>
-                    <span class="flex-1 min-w-0 text-4 cjk:tracking-wide [overflow-wrap:anywhere]">
+                    <span class="[overflow-wrap:anywhere] min-w-0 flex-1 text-4 cjk:tracking-wide">
                       {entry.title}
                     </span>
-                    <span class="shrink-0 text-3 font-navbar c-muted">
+                    <span class="shrink-0 whitespace-nowrap text-3 c-muted font-navbar">
                       {(currentUI[entry.kind as keyof typeof currentUI] as string) || entry.kind}
                     </span>
                   </a>
@@ -90,14 +90,14 @@ const dateFmt = new Intl.DateTimeFormat(currentLang, {
         ))}
       </div>
 
-      <aside class="hidden xl:block xl:sticky xl:top-20 xl:self-start mt-5">
+      <aside class="mt-5 hidden xl:sticky xl:top-20 xl:block xl:self-start">
         <nav aria-label="Year navigation">
-          <ul class="list-none p-0 m-0 leading-9">
+          <ul class="m-0 list-none p-0 leading-9">
             {years.map(year => (
               <li>
                 <a
                   href={`#year-${year}`}
-                  class="block font-time text-3.5 c-muted hover:c-primary tabular-nums transition-colors"
+                  class="block text-3.5 c-muted font-time tabular-nums transition-colors hover:c-primary"
                 >
                   {year}
                 </a>

@@ -3,21 +3,60 @@ import 'lite-youtube-embed/src/lite-yt-embed.css'
 ---
 
 <script>
-// Build Mermaid configuration with accessible dark-mode theme variables
+// Paper-aligned Mermaid theme variables for light and dark modes
 function getMermaidConfig(isDark: boolean) {
+  const fontFamily = 'STIX, EarlySummer, ui-serif, Georgia, Cambria, "Times New Roman", Times, serif'
+  if (isDark) {
+    return {
+      startOnLoad: false,
+      theme: 'base' as const,
+      themeVariables: {
+        darkMode: true,
+        fontFamily,
+        background: '#222124',
+        primaryColor: '#313034',
+        primaryTextColor: '#e6e5e8',
+        primaryBorderColor: '#66646c',
+        secondaryColor: '#2a292d',
+        secondaryTextColor: '#d0ced5',
+        secondaryBorderColor: '#55535b',
+        tertiaryColor: '#262529',
+        tertiaryTextColor: '#d0ced5',
+        lineColor: '#9e9ca4',
+        textColor: '#e6e5e8',
+        mainBkg: '#313034',
+        nodeBorder: '#66646c',
+        clusterBkg: '#28272b',
+        clusterBorder: '#525058',
+        edgeLabelBackground: '#222124',
+        labelBackground: '#222124',
+      },
+    }
+  }
   return {
     startOnLoad: false,
-    theme: (isDark ? 'dark' : 'default') as 'dark' | 'default',
-    ...(isDark && {
-      themeVariables: {
-        edgeLabelBackground: '#2a292e',
-        labelBackground: '#2a292e',
-        textColor: '#e4e4e7',
-        primaryTextColor: '#e4e4e7',
-        secondaryTextColor: '#e4e4e7',
-        tertiaryTextColor: '#e4e4e7',
-      },
-    }),
+    theme: 'base' as const,
+    themeVariables: {
+      darkMode: false,
+      fontFamily,
+      background: '#f4f3f5',
+      primaryColor: '#eae8ed',
+      primaryTextColor: '#353437',
+      primaryBorderColor: '#a6a4ac',
+      secondaryColor: '#efedf2',
+      secondaryTextColor: '#4c4b50',
+      secondaryBorderColor: '#bbb9c0',
+      tertiaryColor: '#f7f6f8',
+      tertiaryTextColor: '#4c4b50',
+      lineColor: '#6c6a72',
+      textColor: '#353437',
+      mainBkg: '#eae8ed',
+      nodeBorder: '#a6a4ac',
+      clusterBkg: '#efedf2',
+      clusterBorder: '#c2c0c7',
+      edgeLabelBackground: '#f4f3f5',
+      labelBackground: '#f4f3f5',
+    },
   }
 }
 
@@ -39,7 +78,8 @@ async function setupMermaidEmbeds() {
   // Load and run Mermaid
   try {
     const { default: mermaid } = await import('mermaid')
-    mermaid.initialize(getMermaidConfig(document.documentElement.classList.contains('dark')))
+    const isDark = document.documentElement.classList.contains('dark')
+    mermaid.initialize(getMermaidConfig(isDark))
     mermaid.run()
   }
   catch (error) {
