@@ -53,7 +53,7 @@ const defaults = {
       primary: 'oklch(92% 0.005 298)',
       secondary: 'oklch(77% 0.005 298)',
       background: 'oklch(22% 0.005 298)',
-      highlight: 'oklch(0.93 0.195089 103.2532 / 0.2)',
+      highlight: 'oklch(0.78 0.15 80 / 0.28)',
     },
   },
   global: {

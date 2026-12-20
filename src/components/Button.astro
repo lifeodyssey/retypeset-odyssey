@@ -42,18 +42,10 @@ const NextLangIcon = nextLangIconMap[nextLang] || LangEnIcon
 
 <div
   class:list={[
-    // Mobile: absolute-positioned top-right corner (unchanged from legacy).
-    // The tighter `right-7.25vw top-14.6` puts it in the page's chrome
-    // band where the site title sits; on tablets >=823px it shifts a bit
-    // to align with the wider centered content column.
-    'absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]',
-    // Desktop: flow child of <aside.uno-desktop-rail>. `mt-auto` pushes it
-    // toward the bottom of the rail, sitting just above Footer (Footer has
-    // its own mt-auto, but DOM order places Footer below Button so the
-    // visual stack is Header → Navbar → ... → Button → Footer).
-    // `static` resets the mobile `absolute` on desktop. `mb-6` provides
-    // breathing room between the icon row and Footer.
-    'lg:(static mt-auto mb-6 right-auto top-auto)',
+    // Mobile: aligned vertically with the compact single-row site title.
+    'absolute right-[min(7.25vw,3.731rem)] top-6.5 flex items-center gap-4.5 min-[823px]:max-lg:right-[calc(50vw-22rem)]',
+    // Desktop: flow child of <aside.uno-desktop-rail>.
+    'lg:(static mt-auto mb-6 right-auto top-auto gap-6)',
   ]}
 >
   <!--
