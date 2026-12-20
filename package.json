@@ -72,7 +72,8 @@
     "test:taxonomy": "tsx --test tests/taxonomy-index.node.ts",
     "test:hreflang-sitemap": "tsx --test tests/hreflang-sitemap.node.ts",
     "test:font-loading": "tsx --test tests/font-loading.node.ts",
-    "test:katex-gating": "tsx --test tests/katex-gating.node.ts"
+    "test:katex-gating": "tsx --test tests/katex-gating.node.ts",
+    "test:list-transitions": "tsx --test tests/list-view-transition.node.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.2",
