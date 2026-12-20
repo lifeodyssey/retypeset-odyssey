@@ -32,7 +32,7 @@ const tagsWithCounts = await getTagsWithCounts(currentLang)
 const supportedLangs = await getTagSupportedLangs(tag)
 ---
 
-<Layout supportedLangs={supportedLangs}>
+<Layout postTitle={tag} supportedLangs={supportedLangs}>
   <!-- Decorative Line -->
   <div class="uno-decorative-line" />
   <!-- Tag List -->
