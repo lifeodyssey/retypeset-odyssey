@@ -7,6 +7,7 @@ import BackButton from '@/components/Widgets/BackButton.astro'
 import TOC from '@/components/Widgets/TOC.astro'
 import { allLocales } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
+import { ui } from '@/i18n/ui'
 import Layout from '@/layouts/Layout.astro'
 import { getNoteGroups, getNoteSlug } from '@/utils/content'
 import { getNoteDescription } from '@/utils/description'
@@ -43,9 +44,14 @@ interface Props {
 
 const { note, supportedLangs } = Astro.props as Props
 const currentLang = getLangFromLocale(Astro.currentLocale)
+const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 const slug = getNoteSlug(note)
 const description = getNoteDescription(note, 'meta')
 const { Content, headings, remarkPluginFrontmatter } = await render(note)
+const articleSection = note.data.categories?.[0] || currentUI.notes || 'Notes'
+const wordCount = typeof remarkPluginFrontmatter.words === 'number' && remarkPluginFrontmatter.words > 0
+  ? remarkPluginFrontmatter.words
+  : undefined
 ---
 
 <Layout
@@ -59,6 +65,8 @@ const { Content, headings, remarkPluginFrontmatter } = await render(note)
     published: note.data.published,
     updated: note.data.updated,
     tags: note.data.tags,
+    wordCount,
+    articleSection,
   }}
 >
   <article class="heti">

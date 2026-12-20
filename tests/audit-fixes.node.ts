@@ -180,14 +180,14 @@ test('404 page is noindexed, omits canonical and nonexistent hreflang alternates
   assert.equal(html.querySelectorAll('head link[rel="alternate"][hreflang]').length, 0)
   assert.ok(html.querySelector('html')?.getAttribute('lang'), '404 must have a valid html lang attribute')
   assert.equal(html.querySelectorAll('h1').length, 1, '404 must have exactly one h1')
-  assert.ok(html.querySelector('main h2'), '404 heading should be h2 beneath site h1')
+  assert.ok(html.querySelector('main h1'), '404 heading should be h1 inside main')
 })
 
 test('search page has single h1 and proper heading hierarchy', async () => {
   const html = parse(await readFile(new URL('../dist/search.html', import.meta.url), 'utf8'))
 
   assert.equal(html.querySelectorAll('h1').length, 1, 'search page must have a single h1')
-  assert.ok(html.querySelector('main h2'), 'search page heading should be h2 beneath site h1')
+  assert.ok(html.querySelector('main h1'), 'search page heading should be h1 inside main')
   assert.equal(
     html.querySelector('head meta[name="robots"]')?.getAttribute('content'),
     'noindex, follow',

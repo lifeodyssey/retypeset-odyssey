@@ -47,6 +47,28 @@ export function getSiteRootPath(): string {
   return base || '/'
 }
 
+export interface BreadcrumbItem {
+  name: string
+  url: string
+}
+
+/**
+ * Build a Schema.org BreadcrumbList JSON-LD node from an ordered list of
+ * breadcrumb trail items (Home -> [Section] -> Current Page).
+ */
+export function buildBreadcrumbList(canonicalUrl: string, items: BreadcrumbItem[]) {
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': new URL('#breadcrumb', canonicalUrl).href,
+    'itemListElement': items.map((item, index) => ({
+      '@type': 'ListItem',
+      'position': index + 1,
+      'name': item.name,
+      'item': item.url,
+    })),
+  }
+}
+
 /** Escape `<` so author-controlled titles cannot terminate the script tag. */
 export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value).replace(/</g, '\\u003c')

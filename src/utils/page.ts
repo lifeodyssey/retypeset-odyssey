@@ -36,8 +36,8 @@ function matchPageType(path: string, prefix: string = '') {
       return true
     }
 
-    // Pagination pages: /2, /3 ... and /en/2, /ja/3 ...
-    if (/^\d+$/.test(normalizedPath)) {
+    // Pagination pages: /2, /3 ... and /en/2, /ja/3 ... (excluding /404)
+    if (normalizedPath !== '404' && /^\d+$/.test(normalizedPath)) {
       return true
     }
 
@@ -46,7 +46,7 @@ function matchPageType(path: string, prefix: string = '') {
         return false
       }
       const rest = normalizedPath.slice(lang.length + 1)
-      return /^\d+$/.test(rest)
+      return rest !== '404' && /^\d+$/.test(rest)
     })
   }
 

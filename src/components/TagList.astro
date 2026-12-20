@@ -41,6 +41,7 @@ const displayTags: TagWithCount[] = cloudStyle
     <li class="max-w-full">
       <a
         href={getTagPath(tag.name, lang)}
+        aria-current={currentTag === tag.name ? 'page' : undefined}
         class:list={[
           'inline-flex max-w-full items-center gap-1.5 rounded-full border border-solid no-underline transition-colors',
           cloudStyle ? 'px-3.25 py-1.25 text-3.5' : 'px-2.75 py-0.75 text-3.25',
