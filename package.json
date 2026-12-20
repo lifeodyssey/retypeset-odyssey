@@ -1,7 +1,7 @@
 {
   "name": "retypeset-odyssey",
   "type": "module",
-  "version": "0.1.25",
+  "version": "0.2.0",
   "description": "Trilingual (zh/en/ja) Astro blog theme, usable as a standalone template or an installable npm package for content-only repos. Forked from astro-theme-retypeset; adds npm packaging, folder-based collections, Hexo migration, and agent-facing docs (AI_USAGE.md, a Claude Skill, and build-time llms.txt).",
   "keywords": [
     "astro",
@@ -66,6 +66,8 @@
     "test:llms": "tsx --test tests/llms.node.ts",
     "test:llms-output": "tsx --test tests/llms-output.node.ts",
     "test:directives": "tsx --test tests/directives-security.node.ts",
+    "test:contrast-tokens": "tsx --test tests/contrast-tokens.node.ts",
+    "test:ui-polish": "tsx --test tests/ui-polish.node.ts",
     "test:og": "tsx --test tests/og.node.ts",
     "test:description": "tsx --test tests/description.node.ts",
     "test:image-processor": "tsx --test tests/image-processor.node.ts",
@@ -73,7 +75,10 @@
     "test:hreflang-sitemap": "tsx --test tests/hreflang-sitemap.node.ts",
     "test:font-loading": "tsx --test tests/font-loading.node.ts",
     "test:katex-gating": "tsx --test tests/katex-gating.node.ts",
-    "test:list-transitions": "tsx --test tests/list-view-transition.node.ts"
+    "test:list-transitions": "tsx --test tests/list-view-transition.node.ts",
+    "test:aria-labels": "tsx --test tests/aria-labels.node.ts",
+    "test:layout-semantics": "tsx --test tests/layout-semantics-scroll.node.ts",
+    "test:audit-fixes": "tsx --test tests/audit-fixes.node.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.2",

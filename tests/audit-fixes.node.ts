@@ -57,7 +57,7 @@ test('production pages include skip-to-content link, main landmark id, and exact
     const main = html.querySelector('main#main-content')
     assert.ok(main, `${file} must have <main id="main-content">`)
 
-    const activeNavLinks = html.querySelectorAll('nav[aria-label="Site Navigation"] a[aria-current="page"]')
+    const activeNavLinks = html.querySelectorAll('body > div > nav a[aria-current="page"]')
     assert.equal(activeNavLinks.length, 1, `${file} must mark exactly one nav link with aria-current="page"`)
     assert.equal(activeNavLinks[0].getAttribute('href'), navHref, `${file} must mark the current page nav link`)
 
@@ -137,14 +137,14 @@ test('section index pages mark only their own nav link and non-nav pages mark no
 
   for (const { file, expectedHref } of sectionPages) {
     const html = parse(await readFile(new URL(`../dist/${file}`, import.meta.url), 'utf8'))
-    const activeNavLinks = html.querySelectorAll('nav[aria-label="Site Navigation"] a[aria-current="page"]')
+    const activeNavLinks = html.querySelectorAll('body > div > nav a[aria-current="page"]')
     assert.equal(activeNavLinks.length, 1, `${file} must mark exactly one nav link with aria-current="page"`)
     assert.equal(activeNavLinks[0].getAttribute('href'), expectedHref, `${file} must mark ${expectedHref} as current`)
   }
 
   for (const file of ['search.html', '404.html']) {
     const html = parse(await readFile(new URL(`../dist/${file}`, import.meta.url), 'utf8'))
-    const activeNavLinks = html.querySelectorAll('nav[aria-label="Site Navigation"] a[aria-current="page"]')
+    const activeNavLinks = html.querySelectorAll('body > div > nav a[aria-current="page"]')
     assert.equal(activeNavLinks.length, 0, `${file} must not mark any nav link with aria-current="page"`)
   }
 })

@@ -181,7 +181,7 @@ Available in `retypeset-odyssey@0.1.24`. This release requires Astro 7 and Node.
 
 Place a complete HTML document in the consumer's `src/pages/experiments/demo.html` to serve `/experiments/demo`. Place companion assets in the consumer's `public/experiments/` and reference their public URLs, including the configured base for subpath hosting. A custom Astro `publicDir` is supported. The theme keeps its own assets separately and supplies missing defaults; consumer public files win. Conflicts between theme assets and generated routes fail the build and must be resolved explicitly.
 
-HTML pages retain their own styles and JavaScript, but still pass through Astro and HTML compression. They are not automatically collection entries or RSS items. Decide search and sitemap behavior separately; `data-pagefind-ignore="all"` on `<body>` excludes content from Pagefind, while `noindex` asks search engines not to index a page. Publish only owner-reviewed, trusted HTML because scripts run on the site's origin. Do not store personal pages inside `node_modules/retypeset-odyssey` or the reusable theme repository.
+HTML pages retain their own styles and JavaScript, but still pass through Astro and HTML compression. They are not automatically collection entries or RSS items. Routes under `/experiments` and `/experiments/*` (including localized variants) are excluded from `sitemap-0.xml` automatically; `data-pagefind-ignore="all"` on `<body>` excludes content from Pagefind, while `noindex` asks search engines not to index a page. Publish only owner-reviewed, trusted HTML because scripts run on the site's origin. Do not store personal pages inside `node_modules/retypeset-odyssey` or the reusable theme repository.
 
 The integration configures the unified Markdown processor for Astro 7; consumers do not need their own `markdown.processor` setup to preserve the theme's remark/rehype plugins.
 
@@ -209,13 +209,23 @@ Then add `slug.ko.md` files. Per-language config strings (`site.subtitle`,
 **Custom brand colors:** override `color.light`/`color.dark` with your four
 CSS colors each; keep `mode` as `auto` to follow the OS.
 
+**Add a visible image caption (v0.2.0+):** use Markdown title syntax
+`![Alt text for screen readers](https://example.com/img.png "Visible caption")`.
+Plain `![Alt text](url)` no longer renders a `<figcaption>` (breaking change in
+`0.2.0`); legacy leading `_` in `![_Alt text](url)` is stripped automatically.
+
 **Turn on giscus comments:** `comment.enabled: true` and fill
 `comment.giscus.{repo,repoId,category,categoryId}`. The theme serves Giscus
 stylesheets from `${site.url}${base}/giscus/theme-{light,dark}.css` (falling
 back to Giscus built-in `light`/`dark` themes on non-HTTPS local dev origins).
 Because `https://giscus.app` fetches custom CSS cross-origin, configure your
 static host to send `Access-Control-Allow-Origin: https://giscus.app` for
-`/giscus/*` (for example in `public/_headers` on Cloudflare Pages).
+`/giscus/*` (for example in `public/_headers` on Cloudflare Pages or Netlify):
+
+```text
+/giscus/*
+  Access-Control-Allow-Origin: https://giscus.app
+```
 
 **Pin a post:** `pin: 1` (or higher) in its frontmatter.
 
