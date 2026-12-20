@@ -22,13 +22,16 @@ const HeadingTag = headingLevel
     const excerpt = getJournalDescription(journal, 'list')
 
     return (
-      <li class="mb-5.5 border-b border-secondary/10 pb-5.5 last:mb-0 lg:(mb-6.5 pb-6.5) last:border-b-0 last:pb-0">
+      <li
+        data-vt-item
+        class="mb-5.5 border-b border-secondary/10 pb-5.5 last:mb-0 lg:(mb-6.5 pb-6.5) last:border-b-0 last:pb-0"
+      >
         {/* journal title */}
         <HeadingTag class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
           <a
             class="text-4.15 leading-snug lg:text-4.5 cjk:tracking-wide"
             href={getJournalPath(slug, lang)}
-            transition:name={`journal-${slug}${lang ? `-${lang}` : ''}`}
+            data-vt-name={`journal-${slug}${lang ? `-${lang}` : ''}`}
             data-disable-theme-toggle-transition
           >
             {journal.data.title}
@@ -38,7 +41,7 @@ const HeadingTag = headingLevel
         {/* journal time */}
         <div
           class="mt-1 text-3.3 c-secondary/70 font-time"
-          transition:name={`journal-time-${slug}${lang ? `-${lang}` : ''}`}
+          data-vt-name={`journal-time-${slug}${lang ? `-${lang}` : ''}`}
           data-disable-theme-toggle-transition
         >
           <PostDate
