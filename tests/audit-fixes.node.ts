@@ -87,16 +87,29 @@ test('production pages include skip-to-content link, main landmark id, and exact
       `${file} must not eagerly load pagefind-ui.js`,
     )
 
-    // Button a11y attributes
+    // Button a11y attributes and WCAG 2.2 SC 2.5.8 target-size classes (24x24px minimum)
     const searchBtn = html.querySelector('#search-button')
     assert.equal(searchBtn?.getAttribute('type'), 'button')
     assert.equal(searchBtn?.getAttribute('aria-haspopup'), 'dialog')
     assert.equal(searchBtn?.getAttribute('aria-controls'), 'search-modal')
 
+    const langBtn = html.querySelector('#language-switcher')
+    assert.ok(langBtn, `${file} must render #language-switcher`)
+
     const themeBtn = html.querySelector('#theme-toggle-button')
     assert.equal(themeBtn?.getAttribute('type'), 'button')
     assert.ok(themeBtn?.hasAttribute('data-theme-toggle'))
     assert.equal(themeBtn?.getAttribute('aria-pressed'), 'false')
+
+    for (const [selector, el] of [
+      ['#search-button', searchBtn],
+      ['#language-switcher', langBtn],
+      ['#theme-toggle-button', themeBtn],
+    ] as const) {
+      const classes = (el?.getAttribute('class') ?? '').split(/\s+/)
+      assert.ok(classes.includes('min-w-6'), `${file} ${selector} must include min-w-6 for 24px target width`)
+      assert.ok(classes.includes('min-h-6'), `${file} ${selector} must include min-h-6 for 24px target height`)
+    }
 
     // Code copy live region a11y attributes (WCAG 2.2 SC 4.1.3)
     const copyStatus = html.querySelector('#code-copy-status')

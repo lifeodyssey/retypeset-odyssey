@@ -46,27 +46,26 @@ const NextLangIcon = nextLangIconMap[nextLang] || LangEnIcon
 <div
   class:list={[
     // Mobile: aligned vertically with the compact single-row site title.
-    'absolute right-[min(7.25vw,3.731rem)] top-6.5 flex items-center gap-4.5 min-[823px]:max-lg:right-[calc(50vw-22rem)]',
+    'absolute right-[min(7.25vw,3.731rem)] top-5.5 flex items-center gap-4 min-[823px]:max-lg:right-[calc(50vw-22rem)]',
     // Desktop: flow child of <aside.uno-desktop-rail>.
-    'lg:(static mt-auto mb-6 right-auto top-auto gap-6)',
+    'lg:(static mt-auto mb-6 right-auto top-auto gap-6 pl-1)',
   ]}
 >
   <!--
-    Visual icon = 16x16 (`w-4 h-4`). Hit area = 44x44 via the `::before`
-    pseudo-element pattern (`relative` + `before:absolute before:-inset-3.5`)
-    so the click/tap target meets WCAG 2.5.8 without inflating the icon's
-    visual footprint or expanding the gap between icons in the rail.
+    Layout box = 24x24 (`min-w-6 min-h-6`) to satisfy WCAG 2.2 SC 2.5.8 (C42),
+    with a 16x16 (`h-4 w-4`) visual SVG icon centered inside. Touch hit area
+    expands to 44x44 via the `::before` pseudo-element (`before:-inset-2.5`).
   -->
   <!-- Search Button -->
   <button
     id="search-button"
     type="button"
-    class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
+    class="relative min-h-6 min-w-6 inline-flex items-center justify-center c-secondary before:(absolute content-empty -inset-2.5) active:scale-90 hover:c-primary"
     aria-label={currentUI.search}
     aria-haspopup="dialog"
     aria-controls="search-modal"
   >
-    <SearchIcon aria-hidden="true" fill="currentColor" />
+    <SearchIcon class="h-4 w-4" aria-hidden="true" fill="currentColor" />
   </button>
 
   <!-- Language Switcher -->
@@ -74,10 +73,11 @@ const NextLangIcon = nextLangIconMap[nextLang] || LangEnIcon
     <a
       id="language-switcher"
       href={nextUrl}
-      class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
+      class="relative min-h-6 min-w-6 inline-flex items-center justify-center c-secondary before:(absolute content-empty -inset-2.5) active:scale-90 hover:c-primary"
       aria-label={currentUI.ariaSwitchLanguage}
     >
       <NextLangIcon
+        class="h-4 w-4"
         aria-hidden="true"
         fill="currentColor"
       />
@@ -89,7 +89,7 @@ const NextLangIcon = nextLangIconMap[nextLang] || LangEnIcon
     id="theme-toggle-button"
     type="button"
     data-theme-toggle
-    class="relative aspect-square w-4 c-secondary before:(absolute content-empty -inset-3.5) active:scale-90 hover:c-primary"
+    class="relative min-h-6 min-w-6 inline-flex items-center justify-center c-secondary before:(absolute content-empty -inset-2.5) active:scale-90 hover:c-primary"
     data-default-mode={defaultMode}
     data-light-mode={lightMode}
     data-dark-mode={darkMode}
@@ -97,6 +97,7 @@ const NextLangIcon = nextLangIconMap[nextLang] || LangEnIcon
     aria-pressed="false"
   >
     <ThemeToggleIcon
+      class="h-4 w-4"
       aria-hidden="true"
       fill="currentColor"
     />
