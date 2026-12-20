@@ -3,7 +3,7 @@ import type { Language } from '@/i18n/config'
 import { ClientRouter } from 'astro:transitions'
 import katexCSS from 'katex/dist/katex.min.css?url'
 import { allLocales, base, defaultLocale, themeConfig } from '@/config'
-import { langMap } from '@/i18n/config'
+import { langMap, toHreflang } from '@/i18n/config'
 import { ui } from '@/i18n/ui'
 import { withBase } from '@/utils/base'
 import { getPageInfo, is404Page, shouldNoindex } from '@/utils/page'
@@ -20,6 +20,7 @@ interface Props {
   postDescription?: string
   postSlug?: string
   supportedLangs?: Language[]
+  noindex?: boolean
   article?: {
     type: 'Article' | 'BlogPosting'
     published?: Date
@@ -34,6 +35,7 @@ const {
   postDescription,
   postSlug,
   supportedLangs = [],
+  noindex: noindexProp = false,
   article,
 } = Astro.props
 const { currentLang, getLocalizedPath } = getPageInfo(Astro.url.pathname)
@@ -64,7 +66,8 @@ const pageTitle = postTitle ? `${postTitle} | ${siteTitle}` : `${siteTitle} - ${
 const pageDescription = postDescription || siteDescription
 const canonicalPath = getCanonicalPath(Astro.url.pathname)
 const canonicalUrl = new URL(canonicalPath, themeConfig.site.url)
-const pageLangs = is404 ? [] : (supportedLangs.length > 0 ? supportedLangs : allLocales)
+const omitHreflang = is404 || noindexProp
+const pageLangs = omitHreflang ? [] : (supportedLangs.length > 0 ? supportedLangs : allLocales)
 const alternateLinks = pageLangs.map(lang => ({
   lang,
   href: new URL(getAlternatePath(canonicalPath, currentLang, lang), themeConfig.site.url),
@@ -72,7 +75,7 @@ const alternateLinks = pageLangs.map(lang => ({
 const ogAlternateLocales = pageLangs
   .filter(lang => lang !== currentLang)
   .map(toOgLocale)
-const defaultAlternatePath = is404
+const defaultAlternatePath = omitHreflang
   ? undefined
   : getDefaultAlternatePath(canonicalPath, currentLang, pageLangs)
 const rssFeedHref = getLocalizedPath('/rss.xml')
@@ -87,7 +90,7 @@ const personId = new URL('#person', siteRoot).href
 const websiteId = new URL('#website', siteRoot).href
 const webpageId = new URL('#webpage', canonicalUrl).href
 const person = themeConfig.seo?.person ?? {}
-const noindex = shouldNoindex(Astro.url.pathname)
+const noindex = noindexProp || shouldNoindex(Astro.url.pathname)
 const personNode: Record<string, unknown> = {
   '@type': 'Person',
   '@id': personId,
@@ -217,7 +220,7 @@ const jsonLd = serializeJsonLd({
   <link
     rel="alternate"
     href={href}
-    hreflang={lang === 'zh-tw' ? 'zh-TW' : lang}
+    hreflang={toHreflang(lang)}
   />
 ))}
 {defaultAlternatePath && (

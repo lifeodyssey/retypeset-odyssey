@@ -16,6 +16,15 @@ export const langMap = {
 // Supported Languages
 export type Language = keyof typeof langMap
 
+/**
+ * Map a theme locale key to its canonical BCP-47 hreflang tag.
+ * Keeps bare language codes (`zh`, `en`, `ja`, ...) and capitalizes the
+ * region subtag for `zh-tw` -> `zh-TW`.
+ */
+export function toHreflang(lang: Language): string {
+  return lang === 'zh-tw' ? 'zh-TW' : lang
+}
+
 // Giscus Language Map
 // https://giscus.app/
 export const giscusLocaleMap: Record<Language, string> = {

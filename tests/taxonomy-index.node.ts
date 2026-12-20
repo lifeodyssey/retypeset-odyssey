@@ -166,32 +166,37 @@ function naiveTagSupportedLangs(groups: PostGroup[], allLocales: Language[], tag
 }
 
 function naiveCategorySupportedLangs(
+  groups: PostGroup[],
   posts: MockPostEntry[],
   allLocales: Language[],
   getPostCategory: ContentModule['getPostCategory'],
   category: PostCategory,
 ): Language[] {
-  const published = posts.filter(p => !p.data.draft)
+  if (category === 'science') {
+    const hasScience = posts.some(p => !p.data.draft && getPostCategory(p as never) === 'science')
+    return hasScience ? [...allLocales] : []
+  }
   return allLocales.filter(locale =>
-    published.some(post =>
-      getPostCategory(post as never) === category
-      && (post.data.lang === locale || post.data.lang === ''),
-    ),
+    groups.some((group) => {
+      const post = group.byLang[locale]
+      return post ? getPostCategory(post as never) === category : false
+    }),
   )
 }
 
 function naiveUserCategorySupportedLangs(
-  posts: MockPostEntry[],
+  groups: PostGroup[],
   allLocales: Language[],
   name: string,
 ): Language[] {
-  const published = posts.filter(p => !p.data.draft)
   return allLocales.filter(locale =>
-    published.some((post) => {
+    groups.some((group) => {
+      const post = group.byLang[locale]
+      if (!post)
+        return false
       const cats = post.data.categories || []
       const list = Array.isArray(cats) ? cats : [cats]
       return list.includes(name)
-        && (post.data.lang === locale || post.data.lang === '')
     }),
   )
 }
@@ -285,7 +290,7 @@ test('pre-indexed taxonomy lookups match naive reference outputs across locales,
   for (const category of systemCategories) {
     assert.deepEqual(
       await mod.getCategorySupportedLangs(category),
-      naiveCategorySupportedLangs(posts, allLocales, mod.getPostCategory, category),
+      naiveCategorySupportedLangs(groups, posts, allLocales, mod.getPostCategory, category),
       `system category "${category}" supportedLangs must match naive implementation`,
     )
   }
@@ -305,14 +310,16 @@ test('pre-indexed taxonomy lookups match naive reference outputs across locales,
   for (const name of userCategories) {
     assert.deepEqual(
       await mod.getUserCategorySupportedLangs(name),
-      naiveUserCategorySupportedLangs(posts, allLocales, name),
+      naiveUserCategorySupportedLangs(groups, allLocales, name),
       `user category "${name}" supportedLangs must match naive implementation`,
     )
   }
 
-  // Explicitly verify exact allLocales ordering on universal and multi-locale entries
-  assert.deepEqual(await mod.getCategorySupportedLangs('tech'), ['zh', 'en', 'ja'])
-  assert.deepEqual(await mod.getUserCategorySupportedLangs('Engineering'), ['zh', 'en', 'ja'])
+  // Explicitly verify exact allLocales ordering aligned with generated category routes
+  assert.deepEqual(await mod.getCategorySupportedLangs('tech'), ['zh'])
+  assert.deepEqual(await mod.getCategorySupportedLangs('science'), ['zh', 'en', 'ja'])
+  assert.deepEqual(await mod.getUserCategorySupportedLangs('Engineering'), ['zh'])
+  assert.deepEqual(await mod.getUserCategorySupportedLangs('UniversalCat'), ['en'])
   assert.deepEqual(await mod.getUserCategorySupportedLangs('Research'), ['zh', 'en'])
   assert.deepEqual(await mod.getUserCategorySupportedLangs('FrenchOnly'), [])
   assert.deepEqual(await mod.getUserCategorySupportedLangs('DraftCat'), [])
@@ -382,8 +389,8 @@ test('science category preserves dev vs production draft behavior and only rende
       ['sci-draft', 'sci-published-new', 'sci-published-old'],
     )
 
-    // Published-only taxonomy helpers still exclude drafts in dev mode
-    assert.deepEqual(await mod.getCategorySupportedLangs('science'), ['zh', 'en'])
+    // Published-only taxonomy helpers still exclude drafts in dev mode (science shows across all locales when any published science post exists)
+    assert.deepEqual(await mod.getCategorySupportedLangs('science'), ['zh', 'en', 'ja'])
     assert.deepEqual(await mod.getTagSupportedLangs('climate'), [])
   }
 })

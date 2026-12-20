@@ -67,6 +67,45 @@ export function shouldIncludeInSitemap(
   return true
 }
 
+export interface SitemapLinkItem {
+  url: string
+  lang: string
+}
+
+/**
+ * Append an `x-default` alternate pointing to the default-locale URL whenever
+ * a sitemap item has alternate links that include the default locale.
+ *
+ * Returns a new object and links array without mutating `item.links`, because
+ * `@astrojs/sitemap` caches and shares the same `links` array reference across
+ * sibling locale entries.
+ */
+export function addXDefaultSitemapLink<T extends { url: string, links?: SitemapLinkItem[] }>(
+  item: T,
+  defaultHreflang: string,
+): T {
+  if (!item.links?.length) {
+    return item
+  }
+
+  if (item.links.some(link => link.lang === 'x-default')) {
+    return item
+  }
+
+  const defaultLink = item.links.find(link => link.lang === defaultHreflang)
+  if (!defaultLink) {
+    return item
+  }
+
+  return {
+    ...item,
+    links: [
+      ...item.links,
+      { url: defaultLink.url, lang: 'x-default' },
+    ],
+  }
+}
+
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }

@@ -772,44 +772,43 @@ interface CategorySupportedLangsIndex {
 }
 
 async function _getCategorySupportedLangsIndex(): Promise<CategorySupportedLangsIndex> {
-  const posts = await getPublishedPosts()
+  const [groups, publishedPosts] = await Promise.all([
+    getPostGroups(),
+    getPublishedPosts(),
+  ])
   const systemLangSets = new Map<PostCategory, Set<Language>>()
   const userLangSets = new Map<string, Set<Language>>()
-  const localeSet = new Set<string>(allLocales)
 
-  for (const post of posts) {
-    const postLang = post.data.lang
-    const matchedLocales: readonly Language[] = postLang === ''
-      ? allLocales
-      : localeSet.has(postLang)
-        ? [postLang as Language]
-        : []
+  for (const group of groups) {
+    for (const locale of allLocales) {
+      const post = group.byLang[locale]
+      if (!post)
+        continue
 
-    if (matchedLocales.length === 0)
-      continue
-
-    const postCategory = getPostCategory(post)
-    let sysLangs = systemLangSets.get(postCategory)
-    if (!sysLangs) {
-      sysLangs = new Set()
-      systemLangSets.set(postCategory, sysLangs)
-    }
-    for (const locale of matchedLocales) {
-      sysLangs.add(locale)
-    }
-
-    const cats = post.data.categories || []
-    const list = Array.isArray(cats) ? cats : [cats]
-    for (const name of list) {
-      let userLangs = userLangSets.get(name)
-      if (!userLangs) {
-        userLangs = new Set()
-        userLangSets.set(name, userLangs)
+      const postCategory = getPostCategory(post)
+      let sysLangs = systemLangSets.get(postCategory)
+      if (!sysLangs) {
+        sysLangs = new Set()
+        systemLangSets.set(postCategory, sysLangs)
       }
-      for (const locale of matchedLocales) {
+      sysLangs.add(locale)
+
+      const cats = post.data.categories || []
+      const list = Array.isArray(cats) ? cats : [cats]
+      for (const name of list) {
+        let userLangs = userLangSets.get(name)
+        if (!userLangs) {
+          userLangs = new Set()
+          userLangSets.set(name, userLangs)
+        }
         userLangs.add(locale)
       }
     }
+  }
+
+  // Science category displays all published science posts across every locale
+  if (publishedPosts.some(post => getPostCategory(post) === 'science')) {
+    systemLangSets.set('science', new Set(allLocales))
   }
 
   const system = new Map<PostCategory, Language[]>()
