@@ -6,7 +6,6 @@ import { unified } from '@astrojs/markdown-remark'
 import mdx from '@astrojs/mdx'
 import partytown from '@astrojs/partytown'
 import sitemap from '@astrojs/sitemap'
-import Compress from 'astro-compress'
 import pagefind from 'astro-pagefind'
 import rehypeKatex from 'rehype-katex'
 import rehypeMermaid from 'rehype-mermaid'
@@ -83,7 +82,7 @@ function deepMerge<T>(base: T, override: unknown): T {
  *    are all set from the validated config so the consumer's
  *    `astro.config.ts` can shrink to `integrations: [retypeset()]`.
  * 4. Register UnoCSS, MDX, partytown (when `seo.umamiAnalyticsID` is set),
- *    sitemap, pagefind, compress, and the markdown plugin pipeline, so
+ *    sitemap, pagefind, and the markdown plugin pipeline, so
  *    consumers do not import any of those.
  * 5. Inject all theme pages/routes.
  *
@@ -387,13 +386,6 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               },
             }),
             pagefind(),
-            Compress({
-              CSS: true,
-              HTML: true,
-              Image: false,
-              JavaScript: true,
-              SVG: false,
-            }),
           ],
           markdown: {
             processor: unified({
@@ -515,7 +507,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
       'astro:build:generated': async ({ dir }) => {
         if (resolvePath(fileURLToPath(resolvedConfig.publicDir)) === resolvePath(themePublicDir))
           return
-        // Add theme defaults before Pagefind and Compress run at build:done.
+        // Add theme defaults before Pagefind runs at build:done.
         await copyMissingThemeAssets(themePublicDir, fileURLToPath(resolvedConfig.publicDir), fileURLToPath(dir))
       },
     },
