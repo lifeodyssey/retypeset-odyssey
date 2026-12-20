@@ -61,7 +61,8 @@
     "test:analytics-partytown": "tsx --test tests/analytics-partytown.node.ts",
     "test:footer-output": "tsx --test tests/footer-output.node.ts",
     "test:llms": "tsx --test tests/llms.node.ts",
-    "test:llms-output": "tsx --test tests/llms-output.node.ts"
+    "test:llms-output": "tsx --test tests/llms-output.node.ts",
+    "test:directives": "tsx --test tests/directives-security.node.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.2",
