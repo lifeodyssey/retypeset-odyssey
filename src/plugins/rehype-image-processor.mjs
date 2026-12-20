@@ -59,21 +59,36 @@ function applyRawHtmlImageAttributes(rawHtml, getNextIsLeadImage) {
   })
 }
 
-function createFigure(imgNode, isInGallery = false) {
+function normalizeLegacyAlt(imgNode) {
   const altText = imgNode.properties?.alt
-  const shouldSkipCaption = !altText || altText.startsWith('_')
-  if (shouldSkipCaption && !isInGallery) {
+  if (typeof altText === 'string' && altText.startsWith('_')) {
+    imgNode.properties.alt = altText.slice(1)
+  }
+}
+
+function createFigure(imgNode, isInGallery = false) {
+  normalizeLegacyAlt(imgNode)
+
+  const rawTitle = imgNode.properties?.title
+  const captionText = typeof rawTitle === 'string' ? rawTitle.trim() : ''
+
+  if (typeof rawTitle === 'string') {
+    delete imgNode.properties.title
+  }
+
+  const hasCaption = captionText.length > 0
+  if (!hasCaption && !isInGallery) {
     return imgNode
   }
 
   const children = [imgNode]
 
-  if (!shouldSkipCaption) {
+  if (hasCaption) {
     children.push({
       type: 'element',
       tagName: 'figcaption',
       properties: {},
-      children: [{ type: 'text', value: altText }],
+      children: [{ type: 'text', value: captionText }],
     })
   }
 
@@ -87,6 +102,13 @@ function createFigure(imgNode, isInGallery = false) {
 
 export function rehypeImageProcessor() {
   return (tree) => {
+    // Strip legacy `_` prefix from all <img> alt attributes (including inline or multi-image paragraphs)
+    visit(tree, 'element', (node) => {
+      if (node.tagName === 'img') {
+        normalizeLegacyAlt(node)
+      }
+    })
+
     visit(tree, 'element', (node, index, parent) => {
       // Skip non-paragraph elements, empty paragraphs, and orphaned nodes
       if (node.tagName !== 'p' || !node.children || node.children.length === 0 || !parent) {
