@@ -210,7 +210,12 @@ Then add `slug.ko.md` files. Per-language config strings (`site.subtitle`,
 CSS colors each; keep `mode` as `auto` to follow the OS.
 
 **Turn on giscus comments:** `comment.enabled: true` and fill
-`comment.giscus.{repo,repoId,category,categoryId}`.
+`comment.giscus.{repo,repoId,category,categoryId}`. The theme serves Giscus
+stylesheets from `${site.url}${base}/giscus/theme-{light,dark}.css` (falling
+back to Giscus built-in `light`/`dark` themes on non-HTTPS local dev origins).
+Because `https://giscus.app` fetches custom CSS cross-origin, configure your
+static host to send `Access-Control-Allow-Origin: https://giscus.app` for
+`/giscus/*` (for example in `public/_headers` on Cloudflare Pages).
 
 **Pin a post:** `pin: 1` (or higher) in its frontmatter.
 

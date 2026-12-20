@@ -48,6 +48,9 @@ jobs:
       - name: Test ApiFlash deprecation and static OG image output
         run: pnpm test:apiflash-og-image
 
+      - name: Test self-hosted Giscus theme CSS
+        run: pnpm test:giscus-theme
+
       - name: Test llms.txt helpers and Markdown sanitizer
         run: pnpm test:llms
 
