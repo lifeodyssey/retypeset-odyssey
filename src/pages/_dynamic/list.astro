@@ -40,7 +40,11 @@ export async function getStaticPaths() {
 
 const PER_PAGE = 7
 
-const { collection } = Astro.props as { collection: string }
+const { collection, headingLevel = 'h2' } = Astro.props as {
+  collection: string
+  headingLevel?: 'h2' | 'h3' | 'h4'
+}
+const HeadingTag = headingLevel
 const currentLang = getLangFromLocale(Astro.currentLocale)
 const entries = await getDynamicEntries(collection, currentLang)
 const totalPages = Math.max(1, Math.ceil(entries.length / PER_PAGE))
@@ -65,14 +69,14 @@ const title = collection.charAt(0).toUpperCase() + collection.slice(1)
                 + `/${collection}/${slug}`
               return (
                 <li class="mb-5.5 lg:mb-7.5">
-                  <h3 class="inline transition-colors hover:c-primary">
+                  <HeadingTag class="inline transition-colors hover:c-primary">
                     <a
                       class="cjk:tracking-wide lg:font-medium lg:text-4.25"
                       href={(base ? base : '') + href}
                     >
                       {entry.data.title}
                     </a>
-                  </h3>
+                  </HeadingTag>
                   <div class="py-0.8 text-3.5 font-time">
                     <PostDate
                       date={entry.data.published}

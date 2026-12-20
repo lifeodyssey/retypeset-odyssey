@@ -9,9 +9,11 @@ import { getJournalDescription } from '@/utils/description'
 export interface Props {
   journals: Journal[]
   lang: Language
+  headingLevel?: 'h2' | 'h3' | 'h4'
 }
 
-const { journals, lang } = Astro.props
+const { journals, lang, headingLevel = 'h2' } = Astro.props
+const HeadingTag = headingLevel
 ---
 
 <ul>
@@ -22,7 +24,7 @@ const { journals, lang } = Astro.props
     return (
       <li class="mb-5.5 border-b border-secondary/10 pb-5.5 last:mb-0 lg:(mb-6.5 pb-6.5) last:border-b-0 last:pb-0">
         {/* journal title */}
-        <h3 class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
+        <HeadingTag class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
           <a
             class="text-4.15 leading-snug lg:text-4.5 cjk:tracking-wide"
             href={getJournalPath(slug, lang)}
@@ -31,7 +33,7 @@ const { journals, lang } = Astro.props
           >
             {journal.data.title}
           </a>
-        </h3>
+        </HeadingTag>
 
         {/* journal time */}
         <div

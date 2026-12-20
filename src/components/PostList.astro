@@ -12,9 +12,11 @@ export interface Props {
   posts: Post[]
   lang: Language
   pinned?: boolean
+  headingLevel?: 'h2' | 'h3' | 'h4'
 }
 
-const { posts, lang, pinned = false } = Astro.props
+const { posts, lang, pinned = false, headingLevel = 'h2' } = Astro.props
+const HeadingTag = headingLevel
 const isHome = isHomePage(Astro.url.pathname)
 ---
 
@@ -35,7 +37,7 @@ const isHome = isHomePage(Astro.url.pathname)
             so long mixed-script titles (e.g. CJK + English "Prompt Cache")
             wrap inside the mobile content column instead of overflowing
             the right edge at 320-375px. */}
-        <h3 class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
+        <HeadingTag class="[overflow-wrap:anywhere] [word-break:break-word] inline c-primary font-semibold transition-opacity hover:op-75">
           <a
             class:list={[
               'cjk:tracking-wide [overflow-wrap:anywhere] [word-break:break-word]',
@@ -55,7 +57,7 @@ const isHome = isHomePage(Astro.url.pathname)
               fill="currentColor"
             />
           )}
-        </h3>
+        </HeadingTag>
 
         {/* mobile post time */}
         <div
