@@ -1,7 +1,32 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { estimateReadingTime } from '../src/plugins/remark-reading-time.mjs'
+import { countWords, estimateReadingTime } from '../src/plugins/remark-reading-time.mjs'
 import { getEntryDescription } from '../src/utils/description.ts'
+import { buildBreadcrumbList } from '../src/utils/seo.ts'
+
+test('countWords counts CJK characters and Latin words accurately', () => {
+  assert.equal(countWords(''), 0)
+  assert.equal(countWords('   \n\t '), 0)
+  assert.equal(countWords('Hello world from Astro'), 4)
+  assert.equal(countWords('中文测试'), 4)
+  assert.equal(countWords('使用 Astro 构建 blog'), 6)
+})
+
+test('buildBreadcrumbList emits valid Schema.org BreadcrumbList nodes', () => {
+  const breadcrumb = buildBreadcrumbList('https://zhenjia.dev/en/tags/AI', [
+    { name: 'Life Odyssey', url: 'https://zhenjia.dev/en' },
+    { name: 'Tags', url: 'https://zhenjia.dev/en/tags' },
+    { name: 'Tag: AI', url: 'https://zhenjia.dev/en/tags/AI' },
+  ])
+
+  assert.equal(breadcrumb['@type'], 'BreadcrumbList')
+  assert.equal(breadcrumb['@id'], 'https://zhenjia.dev/en/tags/AI#breadcrumb')
+  assert.deepEqual(breadcrumb.itemListElement, [
+    { '@type': 'ListItem', 'position': 1, 'name': 'Life Odyssey', 'item': 'https://zhenjia.dev/en' },
+    { '@type': 'ListItem', 'position': 2, 'name': 'Tags', 'item': 'https://zhenjia.dev/en/tags' },
+    { '@type': 'ListItem', 'position': 3, 'name': 'Tag: AI', 'item': 'https://zhenjia.dev/en/tags/AI' },
+  ])
+})
 
 test('estimateReadingTime handles empty and short text with a 1 min floor', () => {
   assert.equal(estimateReadingTime(''), 1)

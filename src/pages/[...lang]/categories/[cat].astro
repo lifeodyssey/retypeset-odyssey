@@ -14,9 +14,9 @@ import {
   getUserCategorySupportedLangs,
 } from '@/utils/content'
 
-type CategoryProps =
-  | { kind: 'system', sysName: PostCategory }
-  | { kind: 'user', userName: string }
+type CategoryProps
+  = | { kind: 'system', sysName: PostCategory }
+    | { kind: 'user', userName: string }
 
 export async function getStaticPaths() {
   // `getLangRouteParam` returns `undefined` for the default locale (so the
@@ -81,11 +81,18 @@ else {
 }
 
 const total = posts.length
+const categoryDescription = currentUI.categoryDescription
+  ? currentUI.categoryDescription.replace('{category}', displayName)
+  : `${currentUI.categories || 'Categories'}: ${displayName}`
 ---
 
-<Layout postTitle={displayName} supportedLangs={supportedLangs}>
+<Layout
+  postTitle={displayName}
+  postDescription={categoryDescription}
+  supportedLangs={supportedLangs}
+>
   <section class="mb-7.5">
-    <h1 class="mb-2 text-5 font-bold cjk:tracking-wide lg:text-6">
+    <h1 class="mb-2 text-5 font-bold lg:text-6 cjk:tracking-wide">
       {displayName}
     </h1>
 

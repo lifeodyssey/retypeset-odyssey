@@ -9,8 +9,9 @@ import BackButton from '@/components/Widgets/BackButton.astro'
 import TOC from '@/components/Widgets/TOC.astro'
 import { allLocales } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
+import { ui } from '@/i18n/ui'
 import Layout from '@/layouts/Layout.astro'
-import { getPostGroups, getPostSlug } from '@/utils/content'
+import { getPostCategory, getPostGroups, getPostSlug } from '@/utils/content'
 import { getPostDescription } from '@/utils/description'
 
 export async function getStaticPaths() {
@@ -45,9 +46,17 @@ interface Props {
 
 const { post, supportedLangs } = Astro.props as Props
 const currentLang = getLangFromLocale(Astro.currentLocale)
+const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 const slug = getPostSlug(post)
 const description = getPostDescription(post, 'meta')
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
+const systemCategory = getPostCategory(post)
+const articleSection = post.data.categories?.[0]
+  || (currentUI[systemCategory as keyof typeof currentUI] as string | undefined)
+  || systemCategory
+const wordCount = typeof remarkPluginFrontmatter.words === 'number' && remarkPluginFrontmatter.words > 0
+  ? remarkPluginFrontmatter.words
+  : undefined
 ---
 
 <Layout
@@ -61,6 +70,8 @@ const { Content, headings, remarkPluginFrontmatter } = await render(post)
     published: post.data.published,
     updated: post.data.updated,
     tags: post.data.tags,
+    wordCount,
+    articleSection,
   }}
 >
   <article class="heti">

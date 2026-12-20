@@ -60,6 +60,10 @@ interface Props {
 
 const { entry, supportedLangs, collection } = Astro.props as Props
 const { Content, headings, remarkPluginFrontmatter } = await render(entry)
+const articleSection = entry.data.categories?.[0] || collection
+const wordCount = typeof remarkPluginFrontmatter.words === 'number' && remarkPluginFrontmatter.words > 0
+  ? remarkPluginFrontmatter.words
+  : undefined
 ---
 
 <Layout
@@ -72,6 +76,8 @@ const { Content, headings, remarkPluginFrontmatter } = await render(entry)
     published: entry.data.published,
     updated: entry.data.updated,
     tags: entry.data.tags,
+    wordCount,
+    articleSection,
   }}
 >
   <article class="heti">

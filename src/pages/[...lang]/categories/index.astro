@@ -43,9 +43,12 @@ const totalCount = systemCats.length + userCats.length
 const hasBoth = systemCats.length > 0 && userCats.length > 0
 ---
 
-<Layout postTitle={currentUI.categories || 'Categories'}>
+<Layout
+  postTitle={currentUI.categories || 'Categories'}
+  postDescription={currentUI.categoriesDescription}
+>
   <section class="mb-7.5">
-    <h1 class="mb-2 text-5 font-bold cjk:tracking-wide lg:text-6">
+    <h1 class="mb-2 text-5 font-bold lg:text-6 cjk:tracking-wide">
       {currentUI.categories || 'Categories'}
     </h1>
     <p class="mb-6 text-3.5 c-secondary">

@@ -36,6 +36,8 @@ const aboutDescription = aboutEntry?.data.description
   <div class="uno-decorative-line" />
   <!-- About Page Content -->
   <div class="heti">
-    {Content && <Content />}
+    {Content
+      ? <Content />
+      : <h1 class="mb-2 text-5 font-bold lg:text-6 cjk:tracking-wide">{aboutTitle}</h1>}
   </div>
 </Layout>

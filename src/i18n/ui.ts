@@ -30,6 +30,12 @@ interface Translation {
   copyCode?: string
   codeCopied?: string
   codeCopyFailed?: string
+  timelineDescription?: string
+  tagsDescription?: string
+  categoriesDescription?: string
+  tagTitle?: string
+  tagDescription?: string
+  categoryDescription?: string
 }
 
 export const ui: Record<Language, Translation> = {
@@ -76,6 +82,12 @@ export const ui: Record<Language, Translation> = {
     copyCode: 'Copy code',
     codeCopied: 'Code copied to clipboard',
     codeCopyFailed: 'Failed to copy code',
+    timelineDescription: 'Browse all posts, study notes, and journal entries chronologically by year.',
+    tagsDescription: 'Browse all blog posts and notes organized by topic tags.',
+    categoriesDescription: 'Browse blog posts grouped by system and custom categories.',
+    tagTitle: 'Tag: {tag}',
+    tagDescription: 'Browse all posts and notes tagged with "{tag}".',
+    categoryDescription: 'Browse all posts in the "{category}" category.',
   },
   'es': {
     title: 'Retipografía',
@@ -133,6 +145,12 @@ export const ui: Record<Language, Translation> = {
     copyCode: 'コードをコピー',
     codeCopied: 'コードをクリップボードにコピーしました',
     codeCopyFailed: 'コードのコピーに失敗しました',
+    timelineDescription: 'すべての記事、ノート、日記を年別のタイムラインで一覧表示します。',
+    tagsDescription: 'トピック別のタグからすべての記事やノートを探索できます。',
+    categoriesDescription: '技術・科学・生活などのカテゴリー別に記事を一覧表示します。',
+    tagTitle: 'タグ：{tag}',
+    tagDescription: 'タグ「{tag}」が付いた記事とノートの一覧。',
+    categoryDescription: 'カテゴリー「{category}」に属する記事の一覧。',
   },
   'ko': {
     title: '재조판',
@@ -216,6 +234,12 @@ export const ui: Record<Language, Translation> = {
     copyCode: '复制代码',
     codeCopied: '代码已复制到剪贴板',
     codeCopyFailed: '复制代码失败',
+    timelineDescription: '按年份浏览所有文章、笔记与日记的时间线归档。',
+    tagsDescription: '按标签浏览博客中的所有技术、科研与生活主题文章。',
+    categoriesDescription: '按分类浏览博客中的技术、科研与生活等主题专栏。',
+    tagTitle: '标签：{tag}',
+    tagDescription: '浏览标签「{tag}」下的全部文章与相关内容。',
+    categoryDescription: '浏览「{category}」分类下的全部文章。',
   },
   'zh-tw': {
     title: '重新編排',
@@ -241,5 +265,11 @@ export const ui: Record<Language, Translation> = {
     copyCode: '複製程式碼',
     codeCopied: '程式碼已複製到剪貼簿',
     codeCopyFailed: '複製程式碼失敗',
+    timelineDescription: '按年份瀏覽所有文章、筆記與日記的時間線歸檔。',
+    tagsDescription: '按標籤瀏覽部落格中的所有技術、科研與生活主題文章。',
+    categoriesDescription: '按分類瀏覽部落格中的技術、科研與生活等主題專欄。',
+    tagTitle: '標籤：{tag}',
+    tagDescription: '瀏覽標籤「{tag}」下的全部文章與相關內容。',
+    categoryDescription: '瀏覽「{category}」分類下的全部文章。',
   },
 }
