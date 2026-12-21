@@ -1,9 +1,10 @@
 import type { CollectionEntry } from 'astro:content'
 import type { Language } from '@/i18n/config'
 import type { Journal, Note, Post } from '@/types'
-import { getCollection, render } from 'astro:content'
+import { getCollection } from 'astro:content'
 import { allLocales, defaultLocale } from '@/config'
 import { memoize } from '@/utils/cache'
+import { estimateReadingTimeFromMarkdown } from '@/utils/reading-time'
 
 const metaCache = new Map<string, { minutes: number, hasMath?: boolean }>()
 const noteMetaCache = new Map<string, { minutes: number, hasMath?: boolean }>()
@@ -201,7 +202,7 @@ export function getNoteSlug(note: CollectionEntry<'notes'>): string {
   return slugifyPathSegment(note.data.slug || baseId) || baseId
 }
 
-async function addMetaToNote(note: CollectionEntry<'notes'>): Promise<Note> {
+function addMetaToNote(note: CollectionEntry<'notes'>): Note {
   const cacheKey = `${note.id}-${note.data.lang || 'universal'}`
   const cachedMeta = noteMetaCache.get(cacheKey)
   if (cachedMeta) {
@@ -211,8 +212,7 @@ async function addMetaToNote(note: CollectionEntry<'notes'>): Promise<Note> {
     }
   }
 
-  const { remarkPluginFrontmatter } = await render(note)
-  const meta = remarkPluginFrontmatter as { minutes: number, hasMath?: boolean }
+  const meta = { minutes: estimateReadingTimeFromMarkdown(note.body) }
   noteMetaCache.set(cacheKey, meta)
 
   return {
@@ -228,7 +228,7 @@ async function _getNotes(lang?: Language) {
     .map(group => group.byLang[currentLang])
     .filter(Boolean) as CollectionEntry<'notes'>[]
 
-  const enhancedNotes = await Promise.all(selected.map(addMetaToNote))
+  const enhancedNotes = selected.map(addMetaToNote)
 
   const getSortKey = (note: CollectionEntry<'notes'>) =>
     (note.data.updated ?? note.data.published).valueOf()
@@ -332,7 +332,7 @@ export function getJournalSlug(journal: CollectionEntry<'journals'>): string {
   return slugifyPathSegment(journal.data.slug || baseId) || baseId
 }
 
-async function addMetaToJournal(journal: CollectionEntry<'journals'>): Promise<Journal> {
+function addMetaToJournal(journal: CollectionEntry<'journals'>): Journal {
   const cacheKey = `${journal.id}-${journal.data.lang || 'universal'}`
   const cachedMeta = journalMetaCache.get(cacheKey)
   if (cachedMeta) {
@@ -342,8 +342,7 @@ async function addMetaToJournal(journal: CollectionEntry<'journals'>): Promise<J
     }
   }
 
-  const { remarkPluginFrontmatter } = await render(journal)
-  const meta = remarkPluginFrontmatter as { minutes: number, hasMath?: boolean }
+  const meta = { minutes: estimateReadingTimeFromMarkdown(journal.body) }
   journalMetaCache.set(cacheKey, meta)
 
   return {
@@ -359,7 +358,7 @@ async function _getJournals(lang?: Language) {
     .map(group => group.byLang[currentLang])
     .filter(Boolean) as CollectionEntry<'journals'>[]
 
-  const enhancedJournals = await Promise.all(selected.map(addMetaToJournal))
+  const enhancedJournals = selected.map(addMetaToJournal)
 
   const getSortKey = (journal: CollectionEntry<'journals'>) =>
     (journal.data.updated ?? journal.data.published).valueOf()
@@ -447,7 +446,7 @@ export function getPostPath(post: CollectionEntry<'posts'>, langPrefix?: string)
  * @param post The post to enhance with metadata
  * @returns Enhanced post with reading time information
  */
-async function addMetaToPost(post: CollectionEntry<'posts'>): Promise<Post> {
+function addMetaToPost(post: CollectionEntry<'posts'>): Post {
   const cacheKey = `${post.id}-${post.data.lang || 'universal'}`
   const cachedMeta = metaCache.get(cacheKey)
   if (cachedMeta) {
@@ -457,8 +456,7 @@ async function addMetaToPost(post: CollectionEntry<'posts'>): Promise<Post> {
     }
   }
 
-  const { remarkPluginFrontmatter } = await render(post)
-  const meta = remarkPluginFrontmatter as { minutes: number, hasMath?: boolean }
+  const meta = { minutes: estimateReadingTimeFromMarkdown(post.body) }
   metaCache.set(cacheKey, meta)
 
   return {
@@ -516,7 +514,7 @@ async function _getPosts(lang?: Language) {
     .map(group => group.byLang[currentLang])
     .filter(Boolean) as CollectionEntry<'posts'>[]
 
-  const enhancedPosts = await Promise.all(selected.map(addMetaToPost))
+  const enhancedPosts = selected.map(addMetaToPost)
 
   return enhancedPosts.sort((a, b) =>
     b.data.published.valueOf() - a.data.published.valueOf(),
@@ -715,7 +713,7 @@ async function _getSciencePosts(): Promise<Post[]> {
     : await getPublishedPosts()
 
   const sciencePosts = allPosts.filter(post => getPostCategory(post) === 'science')
-  const enhancedPosts = await Promise.all(sciencePosts.map(addMetaToPost))
+  const enhancedPosts = sciencePosts.map(addMetaToPost)
   return enhancedPosts.sort((a, b) => b.data.published.valueOf() - a.data.published.valueOf())
 }
 

@@ -69,8 +69,8 @@ function isEligibleImage(img: HTMLImageElement): boolean {
     && img.height >= MIN_ZOOM_DIMENSION
 }
 
-function wrapImage(img: HTMLImageElement, dialog: HTMLDialogElement | null) {
-  if (!isEligibleImage(img)) {
+function insertZoomTrigger(img: HTMLImageElement, dialog: HTMLDialogElement | null) {
+  if (!img.isConnected || img.closest('a, button, .no-heti')) {
     return
   }
 
@@ -87,6 +87,14 @@ function wrapImage(img: HTMLImageElement, dialog: HTMLDialogElement | null) {
 
   parent.insertBefore(trigger, img)
   trigger.appendChild(img)
+}
+
+function wrapImage(img: HTMLImageElement, dialog: HTMLDialogElement | null) {
+  if (!isEligibleImage(img)) {
+    return
+  }
+
+  insertZoomTrigger(img, dialog)
 }
 
 function setupImageZoom() {
@@ -122,14 +130,18 @@ function setupImageZoom() {
   }
 
   const images = Array.from(document.querySelectorAll<HTMLImageElement>('.heti img'))
+  const eligibleImages: HTMLImageElement[] = []
 
+  // Read pass: check eligibility and attach load listeners before mutating the DOM
   for (const img of images) {
     if (img.closest('a, button, .no-heti')) {
       continue
     }
 
     if (img.complete) {
-      wrapImage(img, dialog)
+      if (isEligibleImage(img)) {
+        eligibleImages.push(img)
+      }
     }
     else if (!pendingImages.has(img)) {
       pendingImages.add(img)
@@ -138,6 +150,11 @@ function setupImageZoom() {
         wrapImage(img, getDialog())
       }, { once: true })
     }
+  }
+
+  // Write pass: wrap eligible images without interleaving layout reads
+  for (const img of eligibleImages) {
+    insertZoomTrigger(img, dialog)
   }
 }
 
