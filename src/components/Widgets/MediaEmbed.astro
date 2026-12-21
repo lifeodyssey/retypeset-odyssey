@@ -138,6 +138,7 @@ async function setupTweetEmbeds() {
 
 // Initialize all media embeds
 async function setupMediaEmbeds() {
+  setupGalleryWheel()
   await Promise.allSettled([
     setupYouTubeEmbeds(),
     setupTweetEmbeds(),
@@ -170,10 +171,12 @@ function updateMermaidTheme() {
   })
 }
 
+let galleryWheelController: AbortController | null = null
+
 // Handle horizontal scrolling for gallery
 function handleGalleryWheel(e: WheelEvent) {
-  const container = (e.target as Element)?.closest('.gallery-container') as HTMLElement
-  if (!container) {
+  const container = e.currentTarget
+  if (!(container instanceof HTMLElement)) {
     return
   }
 
@@ -188,7 +191,29 @@ function handleGalleryWheel(e: WheelEvent) {
   e.preventDefault()
 }
 
+// Clean up active gallery wheel listeners
+function cleanupGalleryWheel() {
+  galleryWheelController?.abort()
+  galleryWheelController = null
+}
+
+// Scope non-passive wheel listeners to gallery containers on the current page
+function setupGalleryWheel() {
+  cleanupGalleryWheel()
+
+  const containers = document.querySelectorAll<HTMLElement>('.gallery-container')
+  if (containers.length === 0) {
+    return
+  }
+
+  galleryWheelController = new AbortController()
+  const { signal } = galleryWheelController
+  containers.forEach((container) => {
+    container.addEventListener('wheel', handleGalleryWheel, { passive: false, signal })
+  })
+}
+
 document.addEventListener('astro:page-load', setupMediaEmbeds)
+document.addEventListener('astro:before-swap', cleanupGalleryWheel)
 document.addEventListener('theme-changed', updateMermaidTheme)
-document.addEventListener('wheel', handleGalleryWheel, { passive: false })
 </script>

@@ -60,8 +60,17 @@ jobs:
       - name: Test llms.txt helpers and Markdown sanitizer
         run: pnpm test:llms
 
+      - name: Test feed timestamps, Atom xml:lang, memoization, and parallel rendering
+        run: pnpm test:feed
+
       - name: Test excerpt description sanitizer
         run: pnpm test:description
+
+      - name: Test raw-body reading time estimation and caching
+        run: pnpm test:reading-time
+
+      - name: Test feed title and description HTML escaping
+        run: pnpm test:feed-security
 
       - name: Test Markdown image loading attributes
         run: pnpm test:image-processor
@@ -71,6 +80,9 @@ jobs:
 
       - name: Test directive plugin security and HAST output
         run: pnpm test:directives
+
+      - name: Test rehype heading demotion plugin
+        run: pnpm test:heading-demotion
 
       - name: Test contrast tokens and Mermaid theme contrast
         run: pnpm test:contrast-tokens
@@ -88,9 +100,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .astro/og-cache
-          key: og-cache-${{ runner.os }}-${{ hashFiles('public/fonts/**', 'public/icons/og-logo.png', 'src/pages/og/**') }}-${{ github.sha }}
+          key: og-cache-${{ runner.os }}-${{ hashFiles('assets/og-fonts/**', 'public/icons/og-logo.png', 'src/pages/og/**') }}-${{ github.sha }}
           restore-keys: |
-            og-cache-${{ runner.os }}-${{ hashFiles('public/fonts/**', 'public/icons/og-logo.png', 'src/pages/og/**') }}-
+            og-cache-${{ runner.os }}-${{ hashFiles('assets/og-fonts/**', 'public/icons/og-logo.png', 'src/pages/og/**') }}-
             og-cache-${{ runner.os }}-
 
       - name: Build
@@ -114,11 +126,17 @@ jobs:
       - name: Test dynamic list view transitions and listing HTML output
         run: pnpm test:list-transitions
 
+      - name: Test soft-navigation gated post content animations
+        run: pnpm test:post-content-animation
+
       - name: Test localized ARIA labels
         run: pnpm test:aria-labels
 
       - name: Test layout landmarks and build-time scrollable regions
         run: pnpm test:layout-semantics
+
+      - name: Test scoped gallery wheel listeners
+        run: pnpm test:gallery-wheel
 
       - name: Test production HTML audit fixes
         run: pnpm test:audit-fixes

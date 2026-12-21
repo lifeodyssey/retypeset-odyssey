@@ -271,11 +271,11 @@ const jsonLd = serializeJsonLd({
 <link rel="preload" href={withBase('/fonts/Snell-Black-SF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={withBase('/fonts/STIX-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={withBase('/fonts/STIX-Italic-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href={cjkFontCSS} media="print" onload={`this.media='all'`} />
+<link rel="stylesheet" href={cjkFontCSS} media="print" data-async-stylesheet />
 <noscript><link rel="stylesheet" href={cjkFontCSS} /></noscript>
 {katexEnabled && hasMath && (
   <>
-    <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />
+    <link rel="stylesheet" href={katexCSS} media="print" data-async-stylesheet />
     <noscript><link rel="stylesheet" href={katexCSS} /></noscript>
   </>
 )}
@@ -382,17 +382,128 @@ const jsonLd = serializeJsonLd({
     const shouldReduceMotion = reduceMotion || prefersReducedMotion || !supportsViewTransitions
 
     doc.documentElement.classList.toggle('reduce-motion', shouldReduceMotion)
+    return shouldReduceMotion
   }
 
-  // Update theme before page transition to prevent flashing
-  document.addEventListener('astro:before-swap', ({ newDocument }) => {
-    initTheme(newDocument)
-    initMotionPref(newDocument)
-  })
+  // Activate deferred stylesheets without inline onload event handlers
+  function activateAsyncStylesheets(doc = document) {
+    const links = doc.querySelectorAll('link[rel="stylesheet"][media="print"][data-async-stylesheet]')
+    for (const link of links) {
+      if (link.sheet) {
+        link.media = 'all'
+      }
+      else {
+        link.addEventListener('load', () => {
+          link.media = 'all'
+        }, { once: true })
+      }
+    }
+  }
 
-  // Initialize theme on first load
+  const MAX_ANIMATED_POST_BLOCKS = 7
+  const SOFT_NAV_CLEANUP_FALLBACK_MS = 1200
+  let softNavToken = 0
+  let teardownSoftNav = null
+
+  function clearSoftNav(doc = document) {
+    if (teardownSoftNav) {
+      const teardown = teardownSoftNav
+      teardownSoftNav = null
+      teardown()
+    }
+    doc.documentElement.removeAttribute('data-soft-nav')
+  }
+
+  function scheduleSoftNavCleanup(token) {
+    const postContent = document.getElementById('post-content')
+    const animatedCount = postContent ? Math.min(postContent.children.length, MAX_ANIMATED_POST_BLOCKS) : 0
+
+    if (animatedCount === 0) {
+      if (token === softNavToken) {
+        clearSoftNav(document)
+      }
+      return
+    }
+
+    const lastAnimatedChild = postContent.children[animatedCount - 1]
+    const onAnimationDone = (event) => {
+      if (event.target !== lastAnimatedChild || event.animationName !== 'fadeInUp') {
+        return
+      }
+      if (token === softNavToken) {
+        clearSoftNav(document)
+      }
+    }
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (token === softNavToken) {
+        clearSoftNav(document)
+      }
+    }, SOFT_NAV_CLEANUP_FALLBACK_MS)
+
+    lastAnimatedChild.addEventListener('animationend', onAnimationDone)
+    lastAnimatedChild.addEventListener('animationcancel', onAnimationDone)
+
+    teardownSoftNav = () => {
+      window.clearTimeout(fallbackTimer)
+      lastAnimatedChild.removeEventListener('animationend', onAnimationDone)
+      lastAnimatedChild.removeEventListener('animationcancel', onAnimationDone)
+    }
+  }
+
+  if (!window.__retypesetHeadTransitionListeners) {
+    window.__retypesetHeadTransitionListeners = true
+
+    document.addEventListener('astro:before-preparation', (event) => {
+      const prepToken = ++softNavToken
+      clearSoftNav(document)
+      event.signal?.addEventListener('abort', () => {
+        if (prepToken === softNavToken) {
+          clearSoftNav(document)
+        }
+      }, { once: true })
+    })
+
+    // Update theme and motion preference before page transition to prevent flashing
+    document.addEventListener('astro:before-swap', (event) => {
+      const { newDocument, viewTransition } = event
+      const swapToken = ++softNavToken
+      clearSoftNav(document)
+
+      initTheme(newDocument)
+      const shouldReduceMotion = initMotionPref(newDocument)
+      const isThemeChanging = document.documentElement.hasAttribute('data-theme-changing')
+        || newDocument.documentElement.hasAttribute('data-theme-changing')
+
+      if (!shouldReduceMotion && !isThemeChanging) {
+        newDocument.documentElement.setAttribute('data-soft-nav', '')
+      }
+      else {
+        newDocument.documentElement.removeAttribute('data-soft-nav')
+      }
+
+      if (viewTransition?.ready) {
+        viewTransition.ready.catch(() => {
+          if (swapToken === softNavToken) {
+            clearSoftNav(document)
+          }
+        })
+      }
+    })
+
+    // Activate deferred stylesheets and schedule soft-nav cleanup after client-side swap
+    document.addEventListener('astro:after-swap', () => {
+      activateAsyncStylesheets()
+      if (document.documentElement.hasAttribute('data-soft-nav')) {
+        scheduleSoftNavCleanup(softNavToken)
+      }
+    })
+  }
+
+  // Initialize theme, motion preference, and deferred stylesheets on first load (cold loads never set data-soft-nav)
   initTheme()
   initMotionPref()
+  activateAsyncStylesheets()
 })()
 </script>
 

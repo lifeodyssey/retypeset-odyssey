@@ -1,11 +1,27 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { parse } from 'node-html-parser'
 import { cjkLocales, isCjkLocale, langMap } from '../src/i18n/config.ts'
 
+const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const DIST_DIR = new URL('../dist/', import.meta.url)
 const ASTRO_DIR = new URL('../dist/_astro/', import.meta.url)
+
+async function listRelativeEntries(dir: string, prefix = ''): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true })
+  const results: string[] = []
+  for (const entry of entries) {
+    const relPath = prefix ? `${prefix}/${entry.name}` : entry.name
+    results.push(relPath)
+    if (entry.isDirectory()) {
+      results.push(...await listRelativeEntries(join(dir, entry.name), relPath))
+    }
+  }
+  return results
+}
 
 test('isCjkLocale matches only zh, zh-tw, ja, and ko', () => {
   assert.deepEqual([...cjkLocales], ['zh', 'zh-tw', 'ja', 'ko'])
@@ -98,9 +114,14 @@ test('HTML pages load font-cjk CSS asynchronously with noscript fallback and sco
       assert.equal(subsetPreload, null, `${file} (non-CJK locale) must NOT preload EarlySummer-VF-Subset.woff2`)
     }
 
-    const asyncLink = html.querySelector(`head link[rel="stylesheet"][href="${expectedHref}"][media="print"]`)
-    assert.ok(asyncLink, `${file} must load ${expectedHref} asynchronously with media="print"`)
-    assert.match(asyncLink.getAttribute('onload') ?? '', /this\.media\s*=\s*['"]all['"]/)
+    const asyncLink = html.querySelector(`head link[rel="stylesheet"][href="${expectedHref}"][media="print"][data-async-stylesheet]`)
+    assert.ok(asyncLink, `${file} must load ${expectedHref} asynchronously with media="print" and data-async-stylesheet`)
+    assert.equal(asyncLink.getAttribute('onload'), undefined, `${file} must not use an inline onload handler on ${expectedHref}`)
+
+    const hasStylesheetActivator = html
+      .querySelectorAll('head script')
+      .some(script => script.rawText.includes('data-async-stylesheet'))
+    assert.ok(hasStylesheetActivator, `${file} must include a CSP-safe script to activate deferred stylesheets`)
 
     const noscriptHasFallback = html
       .querySelectorAll('head noscript')
@@ -110,4 +131,34 @@ test('HTML pages load font-cjk CSS asynchronously with noscript fallback and sco
       })
     assert.ok(noscriptHasFallback, `${file} must provide a <noscript> stylesheet fallback for ${expectedHref}`)
   }
+})
+
+test('public/fonts and dist/fonts exclude build-only .otf fonts and Font Subset List while keeping runtime web fonts', async () => {
+  const publicFontsDir = join(REPO_ROOT, 'public/fonts')
+  const distFontsDir = join(fileURLToPath(DIST_DIR), 'fonts')
+
+  for (const [label, dir] of [['public/fonts', publicFontsDir], ['dist/fonts', distFontsDir]] as const) {
+    const entries = await listRelativeEntries(dir)
+    const forbiddenOtf = entries.filter(entry => entry.toLowerCase().endsWith('.otf'))
+    const forbiddenSubsetList = entries.filter(entry => entry === 'Font Subset List' || entry.startsWith('Font Subset List/') || entry.endsWith('.py'))
+
+    assert.deepEqual(forbiddenOtf, [], `${label} must not contain build-only .otf fonts`)
+    assert.deepEqual(forbiddenSubsetList, [], `${label} must not contain Font Subset List or subsetting scripts`)
+
+    for (const required of [
+      'STIX-VF.woff2',
+      'STIX-Italic-VF.woff2',
+      'Snell-Black-SF.woff2',
+      'EarlySummer-VF-Split',
+      'EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2',
+    ]) {
+      assert.ok(entries.includes(required), `${label} must keep runtime web font ${required}`)
+    }
+  }
+
+  const ogFonts = (await readdir(join(REPO_ROOT, 'assets/og-fonts'))).sort()
+  assert.deepEqual(ogFonts, ['NotoSansSC-Bold.otf', 'NotoSansSC-Regular.otf'])
+
+  const pkg = JSON.parse(await readFile(join(REPO_ROOT, 'package.json'), 'utf8')) as { files?: string[] }
+  assert.ok(pkg.files?.includes('assets/og-fonts'), 'package.json files must include assets/og-fonts')
 })
