@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { createServer, request } from 'node:http'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { copyMissingThemeAssets, createThemeAssetsMiddleware } from '../static-assets.ts'
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 async function fixture(t: { after: (fn: () => Promise<void>) => void }) {
   const root = await mkdtemp(join(tmpdir(), 'retypeset-assets-'))
@@ -127,4 +130,16 @@ test('dev serves exact theme files with base, HEAD and MIME; consumer overrides 
     assert.equal(response.body, `native:${path.replace(/^\/blog(?=\/)/, '')}`, path)
   }
   assert.equal((await get('/blog/fonts/theme.woff2', 'POST')).status, 404)
+})
+
+test('consumer asset copy from theme public/ excludes build-only .otf fonts and Font Subset List', async (t) => {
+  const { consumer, output } = await fixture(t)
+  await copyMissingThemeAssets(join(REPO_ROOT, 'public'), consumer, output)
+
+  const distFontEntries = await readdir(join(output, 'fonts'))
+  assert.ok(!distFontEntries.some(entry => entry.toLowerCase().endsWith('.otf')), 'consumer dist/fonts must exclude .otf fonts')
+  assert.ok(!distFontEntries.includes('Font Subset List'), 'consumer dist/fonts must exclude Font Subset List')
+  assert.ok(distFontEntries.includes('STIX-VF.woff2'), 'consumer dist/fonts must include runtime .woff2 fonts')
+  assert.ok(distFontEntries.includes('EarlySummer-VF-Split'), 'consumer dist/fonts must include EarlySummer-VF-Split')
+  assert.ok((await readFile(join(output, 'icons/og-logo.png'))).byteLength > 0, 'consumer dist must keep icons/og-logo.png')
 })
