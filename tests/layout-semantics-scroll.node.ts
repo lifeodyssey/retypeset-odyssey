@@ -106,6 +106,43 @@ test('built pages expose top-level landmarks without enclosing aside and maintai
     assert.ok(html.querySelector('body > div > footer'), `${file} must render top-level <footer> in neutral div`)
     assert.ok(html.querySelector('main#main-content'), `${file} must render <main id="main-content">`)
 
+    // Semantic DOM order inside .page-shell: header -> nav -> .shell-actions -> main#main-content -> footer
+    const shell = html.querySelector('body > div.page-shell')
+    assert.ok(shell, `${file} must render body > div.page-shell`)
+    const shellChildren = (shell.childNodes.filter(node => node.nodeType === 1) as typeof html[])
+      .filter(el => el.tagName.toLowerCase() !== 'script')
+    const childTags = shellChildren.map(el => el.tagName.toLowerCase())
+    assert.deepEqual(
+      childTags,
+      ['header', 'nav', 'div', 'main', 'footer'],
+      `${file} must render landmarks in strict semantic DOM order: header, nav, actions, main, footer`,
+    )
+    assert.ok(
+      (shellChildren[2].getAttribute('class') ?? '').split(/\s+/).includes('shell-actions'),
+      `${file} third child of .page-shell must be .shell-actions`,
+    )
+    assert.equal(
+      shellChildren[3].getAttribute('id'),
+      'main-content',
+      `${file} fourth child of .page-shell must be main#main-content`,
+    )
+
+    // No max-lg:contents or flex order-* classes on page shell or landmarks
+    for (const el of [shell, ...shellChildren]) {
+      const classes = (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)
+      assert.ok(
+        !classes.includes('max-lg:contents'),
+        `${file} must not use max-lg:contents on ${el.tagName.toLowerCase()}`,
+      )
+      for (const cls of classes) {
+        assert.doesNotMatch(
+          cls,
+          /^(?:[a-z0-9-]+:)?order-[1235]$/,
+          `${file} must not use flex order class "${cls}" on ${el.tagName.toLowerCase()}`,
+        )
+      }
+    }
+
     // Requirement 2 & 3: Exactly one <h1> and no skipped heading levels
     const headings = html.querySelectorAll('h1, h2, h3, h4, h5, h6')
     const h1s = html.querySelectorAll('h1')

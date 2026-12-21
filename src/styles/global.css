@@ -15,6 +15,74 @@ body::selection {
   --at-apply: 'bg-highlight';
 }
 
+/* Page Shell Grid >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> */
+.page-shell {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 51.462rem; /* 205.848 * 0.25rem */
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin-inline: auto;
+  padding-inline: min(7.25vw, 3.731rem);
+  padding-top: 1.25rem;
+  padding-bottom: 2.5rem;
+}
+
+@media (min-width: 1024px) {
+  .page-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 44rem) minmax(3rem, 1fr) 14rem;
+    grid-template-rows: auto auto auto auto 1fr;
+    align-items: start;
+    max-width: none;
+    margin-inline: 0;
+    padding-block: 5rem;
+    padding-inline: max(5rem, calc(50vw - 35rem));
+  }
+  .page-shell > header {
+    grid-column: 3;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .page-shell > nav {
+    grid-column: 3;
+    grid-row: 2;
+    min-width: 0;
+  }
+  .page-shell > .shell-actions {
+    grid-column: 3;
+    grid-row: 3;
+    min-width: 0;
+  }
+  .page-shell > main {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    min-width: 0;
+  }
+  .page-shell > footer {
+    grid-column: 3;
+    grid-row: 4;
+    min-width: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .page-shell {
+    grid-template-columns: minmax(0, 42rem) minmax(3rem, 1fr) 14rem;
+    padding-inline-start: max(14.5rem, calc(50vw - 29.5rem));
+    padding-inline-end: max(5rem, calc(50vw - 35rem));
+  }
+}
+
+@media (min-width: 1536px) {
+  .page-shell {
+    grid-template-columns: minmax(0, 44rem) minmax(3rem, 1fr) 14rem;
+    padding-inline-start: max(16rem, calc(50vw - 32rem));
+    padding-inline-end: max(5rem, calc(50vw - 35rem));
+  }
+}
+
 /* Skip Link & Keyboard Focus >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> */
 .skip-link {
   position: fixed;
