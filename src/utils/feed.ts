@@ -9,7 +9,14 @@ import { ui } from '@/i18n/ui'
 import { memoize } from '@/utils/cache'
 import { getPosts, getPostSlug } from '@/utils/content'
 import { getPostDescription } from '@/utils/description'
-import { renderFeedMarkdown, sanitizeFeedHtml } from '@/utils/feed-markdown'
+import { getLatestFeedDate, injectAtomXmlLang } from '@/utils/feed-helpers'
+import {
+  escapeFeedHtmlText,
+  normalizeAtomEntryTitles,
+  renderFeedMarkdown,
+  sanitizeFeedHtml,
+  sanitizeFeedPlainTitle,
+} from '@/utils/feed-markdown'
 
 const { title, description, i18nTitle, url, author } = themeConfig.site
 const { follow } = themeConfig.seo ?? {}
@@ -111,6 +118,10 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
   const currentUI = ui[lang as keyof typeof ui] ?? ui[defaultLocale as keyof typeof ui] ?? {}
   const siteURL = lang ? `${url}${base}/${lang}` : `${url}${base}/`
 
+  // Language-aware selection (includes inferred base-language posts)
+  const recentPosts = (await getPosts(lang))
+    .slice(0, 25)
+
   // Create Feed instance
   const feed = new Feed({
     title: i18nTitle ? currentUI.title : title,
@@ -119,7 +130,7 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
     link: siteURL,
     language: lang ?? themeConfig.global.locale,
     copyright: `Copyright © ${new Date().getFullYear()} ${author}`,
-    updated: new Date(),
+    updated: getLatestFeedDate(recentPosts),
     generator: 'Astro-Theme-Retypeset with Feed for Node.js',
 
     feedLinks: {
@@ -132,10 +143,6 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
       link: `${url}${base}/`,
     },
   })
-
-  // Language-aware selection (includes inferred base-language posts)
-  const recentPosts = (await getPosts(lang))
-    .slice(0, 25)
 
   // Add posts to feed
   for (const post of recentPosts) {
@@ -161,10 +168,10 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
     const updateDate = post.data.updated ? new Date(post.data.updated) : publishDate
 
     feed.addItem({
-      title: post.data.title,
+      title: sanitizeFeedPlainTitle(post.data.title),
       id: link,
       link,
-      description: getPostDescription(post, 'feed'),
+      description: escapeFeedHtmlText(getPostDescription(post, 'feed')),
       content: postContent,
       author: [{
         name: author,
@@ -212,12 +219,15 @@ export async function generateRSS(context: APIContext) {
 
 // Generate Atom 1.0 format feed
 export async function generateAtom(context: APIContext) {
-  const feed = await generateFeed({
-    lang: context.params?.lang as Language | undefined,
-  })
+  const lang = context.params?.lang as Language | undefined
+  const feed = await generateFeed({ lang })
 
-  // Add XSLT stylesheet to Atom feed
-  let atomXml = feed.atom1()
+  // Convert Atom entry titles from type="html" CDATA to RFC 4287 plain-text XML nodes,
+  // inject canonical xml:lang on <feed>, and attach the XSLT stylesheet preview.
+  let atomXml = injectAtomXmlLang(
+    normalizeAtomEntryTitles(feed.atom1()),
+    (lang ?? defaultLocale) as Language,
+  )
   atomXml = atomXml.replace(
     '<?xml version="1.0" encoding="utf-8"?>',
     `<?xml version="1.0" encoding="utf-8"?>\n<?xml-stylesheet href="${base}/feeds/atom-style.xsl" type="text/xsl"?>`,

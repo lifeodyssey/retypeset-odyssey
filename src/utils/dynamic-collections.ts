@@ -10,8 +10,11 @@
 
 import type { CollectionEntry } from 'astro:content'
 import type { Language } from '@/i18n/config'
-import { getCollection, render } from 'astro:content'
+import { getCollection } from 'astro:content'
 import { allLocales, defaultLocale } from '@/config'
+import { estimateReadingTimeFromMarkdown } from '@/utils/reading-time'
+
+const dynamicMetaCache = new Map<string, { minutes: number, hasMath?: boolean }>()
 
 // All dynamic collections share the same loader+schema as `posts`, so a
 // CollectionEntry<'posts'> is structurally identical. Cast through the
@@ -128,11 +131,22 @@ export function getDynamicSlug(entry: DynamicEntry): string {
   return slugifyPathSegment(getBaseId(entry)) || getBaseId(entry)
 }
 
-async function attachMeta(entry: DynamicEntry): Promise<DynamicEntryWithMeta> {
-  const { remarkPluginFrontmatter } = await render(entry)
+function attachMeta(collection: string, entry: DynamicEntry): DynamicEntryWithMeta {
+  const cacheKey = `${collection}:${entry.id}:${entry.data.lang || 'universal'}`
+  const cachedMeta = dynamicMetaCache.get(cacheKey)
+  if (cachedMeta) {
+    return {
+      ...entry,
+      remarkPluginFrontmatter: cachedMeta,
+    }
+  }
+
+  const meta = { minutes: estimateReadingTimeFromMarkdown(entry.body) }
+  dynamicMetaCache.set(cacheKey, meta)
+
   return {
     ...entry,
-    remarkPluginFrontmatter: remarkPluginFrontmatter as { minutes: number, hasMath?: boolean },
+    remarkPluginFrontmatter: meta,
   }
 }
 
@@ -146,7 +160,7 @@ export async function getDynamicEntries(
     .map(group => group.byLang[currentLang])
     .filter(Boolean) as DynamicEntry[]
 
-  const enhanced = await Promise.all(selected.map(attachMeta))
+  const enhanced = selected.map(entry => attachMeta(collection, entry))
 
   const sortKey = (entry: DynamicEntry) =>
     (entry.data.updated ?? entry.data.published).valueOf()

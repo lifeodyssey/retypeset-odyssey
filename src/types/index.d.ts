@@ -42,12 +42,14 @@ export interface ThemeConfig {
     light: {
       primary: string
       secondary: string
+      muted: string
       background: string
       highlight: string
     }
     dark: {
       primary: string
       secondary: string
+      muted: string
       background: string
       highlight: string
     }
