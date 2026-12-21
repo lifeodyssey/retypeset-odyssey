@@ -82,7 +82,8 @@ const pageTitle = postTitle ? `${postTitle} | ${siteTitle}` : `${siteTitle} - ${
 const pageDescription = postDescription || siteDescription
 const canonicalPath = getCanonicalPath(Astro.url.pathname)
 const canonicalUrl = new URL(canonicalPath, themeConfig.site.url)
-const omitHreflang = is404 || noindexProp
+const noindex = noindexProp || shouldNoindex(Astro.url.pathname)
+const omitHreflang = is404 || noindex
 const pageLangs = omitHreflang ? [] : (supportedLangs.length > 0 ? supportedLangs : allLocales)
 const alternateLinks = pageLangs.map(lang => ({
   lang,
@@ -108,7 +109,6 @@ const personId = new URL('#person', siteRoot).href
 const websiteId = new URL('#website', siteRoot).href
 const webpageId = new URL('#webpage', canonicalUrl).href
 const person = themeConfig.seo?.person ?? {}
-const noindex = noindexProp || shouldNoindex(Astro.url.pathname)
 const personNode: Record<string, unknown> = {
   '@type': 'Person',
   '@id': personId,
