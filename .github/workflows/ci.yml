@@ -60,7 +60,7 @@ jobs:
       - name: Test llms.txt helpers and Markdown sanitizer
         run: pnpm test:llms
 
-      - name: Test feed timestamp and Atom xml:lang helpers
+      - name: Test feed timestamps, Atom xml:lang, memoization, and parallel rendering
         run: pnpm test:feed
 
       - name: Test excerpt description sanitizer

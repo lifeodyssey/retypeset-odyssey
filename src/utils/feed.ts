@@ -106,15 +106,7 @@ async function fixRelativeImagePaths(htmlContent: string, baseUrl: string): Prom
   return htmlDoc.toString()
 }
 
-/**
- * >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
- * Generate a feed object supporting both RSS and Atom formats
- *
- * @param options Feed generation options
- * @param options.lang Optional language code
- * @returns A Feed instance ready for RSS or Atom output
- */
-export async function generateFeed({ lang }: { lang?: Language } = {}) {
+async function _generateFeed(lang?: Language) {
   const currentUI = ui[lang as keyof typeof ui] ?? ui[defaultLocale as keyof typeof ui] ?? {}
   const siteURL = lang ? `${url}${base}/${lang}` : `${url}${base}/`
 
@@ -144,42 +136,48 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
     },
   })
 
-  // Add posts to feed
-  for (const post of recentPosts) {
-    const slug = getPostSlug(post)
-    const link = new URL(
-      getPostPath(slug, (lang ?? defaultLocale) as Language),
-      url,
-    ).toString()
+  // Process post content in parallel, then add items in deterministic order
+  const items = await Promise.all(
+    recentPosts.map(async (post) => {
+      const slug = getPostSlug(post)
+      const link = new URL(
+        getPostPath(slug, (lang ?? defaultLocale) as Language),
+        url,
+      ).toString()
 
-    // Optimize content processing
-    const postContent = post.body
-      ? sanitizeFeedHtml(
-          await fixRelativeImagePaths(
-            renderFeedMarkdown(post.body),
-            `${url}${base}/`,
-          ),
-        )
-      : ''
+      // Optimize content processing
+      const postContent = post.body
+        ? sanitizeFeedHtml(
+            await fixRelativeImagePaths(
+              renderFeedMarkdown(post.body),
+              `${url}${base}/`,
+            ),
+          )
+        : ''
 
-    // publishDate -> Atom:<published>, RSS:<pubDate>
-    const publishDate = new Date(post.data.published)
-    // updateDate -> Atom:<updated>, RSS has no update tag
-    const updateDate = post.data.updated ? new Date(post.data.updated) : publishDate
+      // publishDate -> Atom:<published>, RSS:<pubDate>
+      const publishDate = new Date(post.data.published)
+      // updateDate -> Atom:<updated>, RSS has no update tag
+      const updateDate = post.data.updated ? new Date(post.data.updated) : publishDate
 
-    feed.addItem({
-      title: sanitizeFeedPlainTitle(post.data.title),
-      id: link,
-      link,
-      description: escapeFeedHtmlText(getPostDescription(post, 'feed')),
-      content: postContent,
-      author: [{
-        name: author,
-        link: `${url}${base}/`,
-      }],
-      published: publishDate,
-      date: updateDate,
-    })
+      return {
+        title: sanitizeFeedPlainTitle(post.data.title),
+        id: link,
+        link,
+        description: escapeFeedHtmlText(getPostDescription(post, 'feed')),
+        content: postContent,
+        author: [{
+          name: author,
+          link: `${url}${base}/`,
+        }],
+        published: publishDate,
+        date: updateDate,
+      }
+    }),
+  )
+
+  for (const item of items) {
+    feed.addItem(item)
   }
 
   // Add follow verification if available
@@ -194,6 +192,20 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
   }
 
   return feed
+}
+
+const getMemoizedFeed = memoize(_generateFeed)
+
+/**
+ * >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
+ * Generate a feed object supporting both RSS and Atom formats
+ *
+ * @param options Feed generation options
+ * @param options.lang Optional language code
+ * @returns A Feed instance ready for RSS or Atom output
+ */
+export async function generateFeed({ lang }: { lang?: Language } = {}) {
+  return getMemoizedFeed(lang || undefined)
 }
 
 // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
