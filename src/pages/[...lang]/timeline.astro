@@ -19,9 +19,9 @@ const years = [...byYear.keys()]
 const totalEntries = [...byYear.values()].reduce((n, list) => n + list.length, 0)
 
 // Localized month-day formatter. CJK locales naturally render `5月26日`;
-// Latin locales render `May 26`. Snell-Bold (font-time) covers Latin
-// numerals only — CJK fallback to STIX is intentional and consistent
-// with how dates appear elsewhere in the theme.
+// Latin locales render `May 26`. STIX (font-time) covers Latin
+// characters and numerals — CJK fallback to EarlySummer is intentional
+// and consistent with how dates appear elsewhere in the theme.
 const dateFmt = new Intl.DateTimeFormat(currentLang, {
   month: 'short',
   day: 'numeric',
@@ -56,7 +56,7 @@ const dateFmt = new Intl.DateTimeFormat(currentLang, {
             id={`year-${year}`}
             class:list={[idx === 0 ? 'mt-5' : 'mt-9', 'scroll-mt-20']}
           >
-            {/* Year as the only sectional heading. font-time is Snell-Bold
+            {/* Year as the only sectional heading. font-time is STIX
                 for Latin numerals — the brand's "page number" register —
                 so the year looks engraved rather than declared. */}
             <h2 class="mb-3 text-4.5 c-primary font-time tabular-nums">
