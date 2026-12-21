@@ -79,6 +79,7 @@
     "test:font-loading": "tsx --test tests/font-loading.node.ts",
     "test:katex-gating": "tsx --test tests/katex-gating.node.ts",
     "test:list-transitions": "tsx --test tests/list-view-transition.node.ts",
+    "test:post-content-animation": "tsx --test tests/post-content-animation.node.ts",
     "test:aria-labels": "tsx --test tests/aria-labels.node.ts",
     "test:heading-demotion": "tsx --test tests/heading-demotion.node.ts",
     "test:layout-semantics": "tsx --test tests/layout-semantics-scroll.node.ts",
