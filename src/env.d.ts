@@ -27,3 +27,9 @@ declare const PagefindUI: PagefindUIConstructor
 declare module 'virtual:retypeset/feed-images' {
   export const feedImages: Record<string, () => Promise<{ default: import('astro').ImageMetadata }>>
 }
+
+declare module 'virtual:retypeset/comment-providers' {
+  import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
+
+  export const commentProviders: readonly AstroComponentFactory[]
+}

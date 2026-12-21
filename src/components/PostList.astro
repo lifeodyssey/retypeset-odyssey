@@ -62,7 +62,7 @@ const isHome = isHomePage(Astro.url.pathname)
 
         {/* mobile post time */}
         <div
-          class="mt-1 text-3.3 c-secondary/70 font-time lg:hidden"
+          class="mt-1 text-3.3 c-muted font-time lg:hidden"
           data-vt-name={`time-${slug}${lang ? `-${lang}` : ''}`}
           data-vt-hidden-media="(min-width: 1024px)"
           data-disable-theme-toggle-transition
@@ -74,7 +74,7 @@ const isHome = isHomePage(Astro.url.pathname)
         </div>
 
         {/* desktop post time */}
-        <div class="hidden text-3.4 c-secondary/70 font-time lg:(ml-2.5 inline)">
+        <div class="hidden text-3.4 c-muted font-time lg:(ml-2.5 inline)">
           <PostDate
             date={post.data.published}
             minutes={post.remarkPluginFrontmatter.minutes}
