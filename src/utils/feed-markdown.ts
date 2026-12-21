@@ -23,6 +23,77 @@ export function renderFeedMarkdown(body: string): string {
   return feedMarkdownParser.render(body.replace(/<!--[\s\S]*?-->/g, ''))
 }
 
+const FEED_HTML_ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  '\'': '&#39;',
+}
+
+const FEED_HTML_ESCAPE_RE = /[&<>"']/g
+const FEED_HTML_TAG_RE = /<\/?[a-z!][^<>]*>/gi
+const WHITESPACE_RE = /\s+/g
+const ATOM_HTML_TITLE_CDATA_RE = /<title type="html">((?:<!\[CDATA\[[\s\S]*?\]\]>)+)<\/title>/g
+const CDATA_SEGMENT_RE = /<!\[CDATA\[([\s\S]*?)\]\]>/g
+
+/**
+ * Escape plain text for HTML-interpreted feed fields serialized inside CDATA
+ * elements (such as Atom `<summary type="html">` and RSS `<description>`).
+ * Escaping `>` to `&gt;` also neutralizes any `]]>` CDATA terminator sequence.
+ */
+export function escapeFeedHtmlText(text: string): string {
+  return text.replace(FEED_HTML_ESCAPE_RE, char => FEED_HTML_ESCAPE_MAP[char] ?? char)
+}
+
+/**
+ * Sanitize plain-text feed item titles by iteratively stripping raw HTML tags
+ * while keeping normal punctuation (`&`, `'`, `"`) intact so plain-text RSS
+ * `<title><![CDATA[...]]></title>` and XSLT previews never render literal
+ * `&amp;` or `&#39;` entities. (`feed`/xml-js splits `]]>` across CDATA
+ * boundaries automatically.)
+ */
+export function sanitizeFeedPlainTitle(text: string): string {
+  if (!text.includes('<')) {
+    return text
+  }
+
+  let cleaned = text
+  let prev = ''
+  while (cleaned !== prev) {
+    prev = cleaned
+    cleaned = cleaned.replace(FEED_HTML_TAG_RE, '')
+  }
+
+  return cleaned.replace(WHITESPACE_RE, ' ').trim()
+}
+
+/**
+ * Escape text for XML text nodes (such as RFC 4287 plain-text Atom `<title>`).
+ */
+export function escapeXmlText(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+}
+
+/**
+ * Convert `feed` v5's Atom `<title type="html"><![CDATA[...]]></title>` entry
+ * titles into RFC 4287 plain-text `<title>...</title>` XML text nodes so Atom
+ * readers never parse titles as HTML and XSLT previews (`atom-style.xsl`)
+ * display `&`, `'`, and `"` cleanly without literal HTML entities.
+ */
+export function normalizeAtomEntryTitles(atomXml: string): string {
+  return atomXml.replace(ATOM_HTML_TITLE_CDATA_RE, (_match, cdataBlock: string) => {
+    let plainText = ''
+    for (const seg of cdataBlock.matchAll(CDATA_SEGMENT_RE)) {
+      plainText += seg[1]
+    }
+    return `<title>${escapeXmlText(plainText)}</title>`
+  })
+}
+
 /**
  * Sanitize rendered feed HTML while preserving images and footnote anchors.
  */
