@@ -10,7 +10,13 @@ import { memoize } from '@/utils/cache'
 import { getPosts, getPostSlug } from '@/utils/content'
 import { getPostDescription } from '@/utils/description'
 import { getLatestFeedDate, injectAtomXmlLang } from '@/utils/feed-helpers'
-import { renderFeedMarkdown, sanitizeFeedHtml } from '@/utils/feed-markdown'
+import {
+  escapeFeedHtmlText,
+  normalizeAtomEntryTitles,
+  renderFeedMarkdown,
+  sanitizeFeedHtml,
+  sanitizeFeedPlainTitle,
+} from '@/utils/feed-markdown'
 
 const { title, description, i18nTitle, url, author } = themeConfig.site
 const { follow } = themeConfig.seo ?? {}
@@ -162,10 +168,10 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
     const updateDate = post.data.updated ? new Date(post.data.updated) : publishDate
 
     feed.addItem({
-      title: post.data.title,
+      title: sanitizeFeedPlainTitle(post.data.title),
       id: link,
       link,
-      description: getPostDescription(post, 'feed'),
+      description: escapeFeedHtmlText(getPostDescription(post, 'feed')),
       content: postContent,
       author: [{
         name: author,
@@ -216,8 +222,12 @@ export async function generateAtom(context: APIContext) {
   const lang = context.params?.lang as Language | undefined
   const feed = await generateFeed({ lang })
 
-  // Add XSLT stylesheet and xml:lang to Atom feed
-  let atomXml = injectAtomXmlLang(feed.atom1(), (lang ?? defaultLocale) as Language)
+  // Convert Atom entry titles from type="html" CDATA to RFC 4287 plain-text XML nodes,
+  // inject canonical xml:lang on <feed>, and attach the XSLT stylesheet preview.
+  let atomXml = injectAtomXmlLang(
+    normalizeAtomEntryTitles(feed.atom1()),
+    (lang ?? defaultLocale) as Language,
+  )
   atomXml = atomXml.replace(
     '<?xml version="1.0" encoding="utf-8"?>',
     `<?xml version="1.0" encoding="utf-8"?>\n<?xml-stylesheet href="${base}/feeds/atom-style.xsl" type="text/xsl"?>`,

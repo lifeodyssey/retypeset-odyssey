@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     runs-on: ubuntu-latest
@@ -51,6 +54,9 @@ jobs:
       - name: Test self-hosted Giscus theme CSS
         run: pnpm test:giscus-theme
 
+      - name: Test comment provider virtual module gating
+        run: pnpm test:comment-providers
+
       - name: Test llms.txt helpers and Markdown sanitizer
         run: pnpm test:llms
 
@@ -59,6 +65,9 @@ jobs:
 
       - name: Test excerpt description sanitizer
         run: pnpm test:description
+
+      - name: Test feed title and description HTML escaping
+        run: pnpm test:feed-security
 
       - name: Test Markdown image loading attributes
         run: pnpm test:image-processor

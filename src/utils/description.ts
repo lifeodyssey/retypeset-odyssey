@@ -47,6 +47,7 @@ const HTML_ENTITY_REPLACEMENTS: ReadonlyArray<readonly [RegExp, string]> = Objec
 const ADJACENT_LIST_ITEMS_RE = /<\/li>\s*<li[^>]*>/gi
 const BR_TAG_RE = /<br\s*\/?>/gi
 const HTML_TAG_RE = /<[^>]*>/g
+const RECONSTRUCTED_HTML_TAG_RE = /<\/?[a-z!][^<>]*>/gi
 const LEFTOVER_MD_IMAGE_RE = /!\[[^\]]*\]\([^)]*\)/g
 const LEFTOVER_MD_REF_IMAGE_RE = /!\[[^\]]*\]\[[^\]]*\]/g
 const LEFTOVER_MD_LINK_RE = /\[([^\]]+)\]\([^)]*\)/g
@@ -229,6 +230,27 @@ function cleanTextContent(text: string): string {
   cleanText = cleanText.replace(CJK_PUNCTUATION_SPACE_RE, '$1')
 
   return cleanText.trim()
+}
+
+// Strips HTML tags reconstructed after entity decoding (e.g. `&lt;span&gt;` -> `<span>`)
+// for feed excerpts without stripping non-tag angle brackets like `1 < 2 && 3 > 2`.
+function stripReconstructedHtmlTags(text: string): string {
+  if (!text.includes('<')) {
+    return text
+  }
+
+  let cleaned = text
+  let prev = ''
+  while (cleaned !== prev) {
+    prev = cleaned
+    cleaned = cleaned.replace(RECONSTRUCTED_HTML_TAG_RE, '')
+  }
+
+  return cleaned
+    .replace(WHITESPACE_RE, ' ')
+    .replace(ORPHAN_SPACE_PUNCT_RE, '$1')
+    .replace(CJK_PUNCTUATION_SPACE_RE, '$1')
+    .trim()
 }
 
 // Truncates already-cleaned text to length limits by language and scene
@@ -448,7 +470,10 @@ export function getEntryDescription(
     }
   }
 
-  const result = truncateCleanText(plainText, lang, scene)
+  const textForScene = scene === 'feed'
+    ? stripReconstructedHtmlTags(plainText)
+    : plainText
+  const result = truncateCleanText(textForScene, lang, scene)
   entryCache.scenes[scene] = result
   return result
 }
