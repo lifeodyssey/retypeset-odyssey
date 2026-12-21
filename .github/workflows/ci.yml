@@ -57,6 +57,9 @@ jobs:
       - name: Test excerpt description sanitizer
         run: pnpm test:description
 
+      - name: Test raw-body reading time estimation and caching
+        run: pnpm test:reading-time
+
       - name: Test Markdown image loading attributes
         run: pnpm test:image-processor
 
