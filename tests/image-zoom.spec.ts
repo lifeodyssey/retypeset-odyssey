@@ -223,4 +223,92 @@ test.describe('ImageZoom accessible dialog and keyboard interaction', () => {
     const bodyOverflow = await page.evaluate(() => document.body.style.overflow)
     expect(bodyOverflow).toBe('')
   })
+
+  test('batches layout reads before DOM writes on astro:page-load without per-image reflows', async ({ page }) => {
+    const batchCount = 20
+    await mountArticleFixture(page, '/en/about')
+
+    // Append 20 completed eligible images and 1 ineligible small image before dispatching astro:page-load
+    await page.evaluate(({ count, largeSrc, smallSrc }) => {
+      const container = document.getElementById('image-zoom-fixture')!
+      const batchSection = document.createElement('div')
+      batchSection.id = 'batch-zoom-fixture'
+
+      for (let i = 0; i < count; i++) {
+        const p = document.createElement('p')
+        const img = document.createElement('img')
+        img.id = `batch-img-${i}`
+        img.src = largeSrc
+        img.width = 320
+        img.height = 200
+        img.alt = `Batch diagram ${i + 1}`
+        p.appendChild(img)
+        batchSection.appendChild(p)
+      }
+
+      const smallP = document.createElement('p')
+      const smallImg = document.createElement('img')
+      smallImg.id = 'batch-small-img'
+      smallImg.src = smallSrc
+      smallImg.width = 48
+      smallImg.height = 48
+      smallImg.alt = 'Batch small icon'
+      smallP.appendChild(smallImg)
+      batchSection.appendChild(smallP)
+
+      container.appendChild(batchSection)
+    }, { count: batchCount, largeSrc: LARGE_IMAGE_A, smallSrc: SMALL_IMAGE })
+
+    await page.waitForFunction((count) => {
+      for (let i = 0; i < count; i++) {
+        const img = document.getElementById(`batch-img-${i}`) as HTMLImageElement | null
+        if (!img || !img.complete || img.naturalWidth === 0) {
+          return false
+        }
+      }
+      const smallImg = document.getElementById('batch-small-img') as HTMLImageElement | null
+      return Boolean(smallImg && smallImg.complete && smallImg.naturalWidth > 0)
+    }, batchCount)
+
+    // Flush layout once so we isolate layout recalculations caused by setupImageZoom
+    await page.evaluate(() => {
+      void document.body.offsetHeight
+    })
+
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Performance.enable')
+
+    const getLayoutCount = async () => {
+      const { metrics } = await cdp.send('Performance.getMetrics')
+      return metrics.find(metric => metric.name === 'LayoutCount')?.value ?? 0
+    }
+
+    const layoutCountBefore = await getLayoutCount()
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event('astro:page-load'))
+    })
+    const layoutCountAfter = await getLayoutCount()
+
+    // Batched reads followed by writes should trigger at most 1 layout recalculation
+    expect(layoutCountAfter - layoutCountBefore).toBeLessThanOrEqual(1)
+
+    // Verify all eligible batch images were wrapped with exact accessibility attributes
+    const batchTriggers = page.locator('#batch-zoom-fixture button.zoom-trigger')
+    await expect(batchTriggers).toHaveCount(batchCount)
+    for (let i = 0; i < batchCount; i++) {
+      const trigger = page.locator(`#batch-zoom-fixture button.zoom-trigger:has(#batch-img-${i})`)
+      await expect(trigger).toHaveCount(1)
+      await expect(trigger).toHaveAttribute('type', 'button')
+      await expect(trigger).toHaveAttribute('aria-haspopup', 'dialog')
+      await expect(trigger).toHaveAttribute('aria-label', `Zoom image: Batch diagram ${i + 1}`)
+    }
+    await expect(page.locator('#batch-zoom-fixture button.zoom-trigger:has(#batch-small-img)')).toHaveCount(0)
+
+    // Re-firing astro:page-load must not double-wrap any batch images
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event('astro:page-load'))
+    })
+    await expect(page.locator('#batch-zoom-fixture button.zoom-trigger button.zoom-trigger')).toHaveCount(0)
+    await expect(batchTriggers).toHaveCount(batchCount)
+  })
 })
