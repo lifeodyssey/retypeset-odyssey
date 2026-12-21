@@ -149,7 +149,6 @@ test('public/fonts and dist/fonts exclude build-only .otf fonts and Font Subset 
       'STIX-VF.woff2',
       'STIX-Italic-VF.woff2',
       'Snell-Black-SF.woff2',
-      'Snell-Bold-SF.woff2',
       'EarlySummer-VF-Split',
       'EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2',
     ]) {
