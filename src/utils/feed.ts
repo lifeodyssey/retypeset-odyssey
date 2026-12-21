@@ -9,7 +9,7 @@ import { ui } from '@/i18n/ui'
 import { memoize } from '@/utils/cache'
 import { getPosts, getPostSlug } from '@/utils/content'
 import { getPostDescription } from '@/utils/description'
-import { renderFeedMarkdown, sanitizeFeedHtml } from '@/utils/feed-markdown'
+import { escapeFeedHtmlText, renderFeedMarkdown, sanitizeFeedHtml } from '@/utils/feed-markdown'
 
 const { title, description, i18nTitle, url, author } = themeConfig.site
 const { follow } = themeConfig.seo ?? {}
@@ -161,10 +161,10 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
     const updateDate = post.data.updated ? new Date(post.data.updated) : publishDate
 
     feed.addItem({
-      title: post.data.title,
+      title: escapeFeedHtmlText(post.data.title),
       id: link,
       link,
-      description: getPostDescription(post, 'feed'),
+      description: escapeFeedHtmlText(getPostDescription(post, 'feed')),
       content: postContent,
       author: [{
         name: author,

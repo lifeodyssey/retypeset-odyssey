@@ -23,6 +23,25 @@ export function renderFeedMarkdown(body: string): string {
   return feedMarkdownParser.render(body.replace(/<!--[\s\S]*?-->/g, ''))
 }
 
+const FEED_HTML_ESCAPE_MAP: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  '\'': '&#39;',
+}
+
+const FEED_HTML_ESCAPE_RE = /[&<>"']/g
+
+/**
+ * Escape plain text for feed fields serialized inside HTML/CDATA elements
+ * (such as Atom `type="html"` and RSS `<![CDATA[...]]>`).
+ * Escaping `>` to `&gt;` also neutralizes any `]]>` CDATA terminator sequence.
+ */
+export function escapeFeedHtmlText(text: string): string {
+  return text.replace(FEED_HTML_ESCAPE_RE, char => FEED_HTML_ESCAPE_MAP[char] ?? char)
+}
+
 /**
  * Sanitize rendered feed HTML while preserving images and footnote anchors.
  */
