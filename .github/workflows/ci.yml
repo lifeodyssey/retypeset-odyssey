@@ -63,6 +63,9 @@ jobs:
       - name: Test excerpt description sanitizer
         run: pnpm test:description
 
+      - name: Test raw-body reading time estimation and caching
+        run: pnpm test:reading-time
+
       - name: Test feed title and description HTML escaping
         run: pnpm test:feed-security
 

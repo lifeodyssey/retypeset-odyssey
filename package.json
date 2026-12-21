@@ -71,6 +71,7 @@
     "test:ui-polish": "tsx --test tests/ui-polish.node.ts",
     "test:og": "tsx --test tests/og.node.ts",
     "test:description": "tsx --test tests/description.node.ts",
+    "test:reading-time": "tsx --test tests/reading-time.node.ts",
     "test:feed-security": "tsx --test tests/feed-security.node.ts",
     "test:image-processor": "tsx --test tests/image-processor.node.ts",
     "test:taxonomy": "tsx --test tests/taxonomy-index.node.ts",
