@@ -53,6 +53,8 @@ export interface Translation extends AriaLabels {
   copyCode?: string
   codeCopied?: string
   codeCopyFailed?: string
+  previousPage?: string
+  nextPage?: string
   timelineDescription?: string
   tagsDescription?: string
   categoriesDescription?: string
@@ -107,6 +109,8 @@ export const ui: Record<Language, Translation> = {
     copyCode: 'Copy code',
     codeCopied: 'Code copied to clipboard',
     codeCopyFailed: 'Failed to copy code',
+    previousPage: 'Previous',
+    nextPage: 'Next',
     timelineDescription: 'Browse all posts, study notes, and journal entries chronologically by year.',
     tagsDescription: 'Browse all blog posts and notes organized by topic tags.',
     categoriesDescription: 'Browse blog posts grouped by system and custom categories.',
@@ -173,6 +177,8 @@ export const ui: Record<Language, Translation> = {
     copyCode: 'コードをコピー',
     codeCopied: 'コードをクリップボードにコピーしました',
     codeCopyFailed: 'コードのコピーに失敗しました',
+    previousPage: '前のページ',
+    nextPage: '次のページ',
     timelineDescription: 'すべての記事、ノート、日記を年別のタイムラインで一覧表示します。',
     tagsDescription: 'トピック別のタグからすべての記事やノートを探索できます。',
     categoriesDescription: '技術・科学・生活などのカテゴリー別に記事を一覧表示します。',
@@ -267,6 +273,8 @@ export const ui: Record<Language, Translation> = {
     copyCode: '复制代码',
     codeCopied: '代码已复制到剪贴板',
     codeCopyFailed: '复制代码失败',
+    previousPage: '上一页',
+    nextPage: '下一页',
     timelineDescription: '按年份浏览所有文章、笔记与日记的时间线归档。',
     tagsDescription: '按标签浏览博客中的所有技术、科研与生活主题文章。',
     categoriesDescription: '按分类浏览博客中的技术、科研与生活等主题专栏。',

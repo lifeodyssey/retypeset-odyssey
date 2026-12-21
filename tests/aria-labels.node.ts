@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import test from 'node:test'
@@ -48,6 +48,45 @@ test('ui.ts provides localized ARIA labels for zh, en, and ja with safe fallback
   assert.equal(getAriaLabels('unknown-locale').ariaCopyCode, ariaLabels.en.ariaCopyCode)
   assert.equal(getAriaLabels('zh-CN').ariaCopyCode, ariaLabels.zh.ariaCopyCode)
   assert.equal(getAriaLabels('ja-JP').ariaCopyCode, ariaLabels.ja.ariaCopyCode)
+})
+
+test('pagination visible labels satisfy WCAG 2.2 SC 2.5.3 Label in Name for every locale', () => {
+  assert.equal(ui.en.previousPage, 'Previous')
+  assert.equal(ui.en.nextPage, 'Next')
+  assert.equal(ui.zh.previousPage, '上一页')
+  assert.equal(ui.zh.nextPage, '下一页')
+  assert.equal(ui.ja.previousPage, '前のページ')
+  assert.equal(ui.ja.nextPage, '次のページ')
+
+  for (const locale of Object.keys(langMap) as Array<keyof typeof langMap>) {
+    const translation = ui[locale]
+    const prevVisible = translation.previousPage ?? translation.ariaPreviousPage
+    const nextVisible = translation.nextPage ?? translation.ariaNextPage
+
+    assert.ok(prevVisible.length > 0, `ui.${locale} previous page visible label should be non-empty`)
+    assert.ok(nextVisible.length > 0, `ui.${locale} next page visible label should be non-empty`)
+    assert.ok(
+      translation.ariaPreviousPage.toLowerCase().includes(prevVisible.toLowerCase()),
+      `ui.${locale}.ariaPreviousPage ("${translation.ariaPreviousPage}") must contain visible label ("${prevVisible}")`,
+    )
+    assert.ok(
+      translation.ariaNextPage.toLowerCase().includes(nextVisible.toLowerCase()),
+      `ui.${locale}.ariaNextPage ("${translation.ariaNextPage}") must contain visible label ("${nextVisible}")`,
+    )
+
+    if (locale !== 'en' && locale !== 'zh' && locale !== 'ja') {
+      assert.equal(translation.previousPage, undefined, `ui.${locale} should fall back to ariaPreviousPage`)
+      assert.equal(translation.nextPage, undefined, `ui.${locale} should fall back to ariaNextPage`)
+      assert.equal(prevVisible, ariaLabels.en.ariaPreviousPage)
+      assert.equal(nextVisible, ariaLabels.en.ariaNextPage)
+    }
+  }
+
+  const paginationSource = readFileSync(resolve(process.cwd(), 'src/components/Pagination.astro'), 'utf-8')
+  assert.doesNotMatch(paginationSource, /<span class="pagination-text">Prev<\/span>/)
+  assert.doesNotMatch(paginationSource, /<span class="pagination-text">Next<\/span>/)
+  assert.match(paginationSource, /currentUI\.previousPage \?\? currentUI\.ariaPreviousPage/)
+  assert.match(paginationSource, /currentUI\.nextPage \?\? currentUI\.ariaNextPage/)
 })
 
 test('resolveVFileLocale resolves frontmatter lang, filename suffix, and defaultLocale fallback', () => {
@@ -173,5 +212,47 @@ test('built static HTML outputs localized aria-label attributes for zh, en, and 
       timelineDoc.querySelector('main aside nav')?.getAttribute('aria-label'),
       expected.ariaYearNavigation,
     )
+
+    const expectedPrevVisible = expected.previousPage ?? expected.ariaPreviousPage
+    const expectedNextVisible = expected.nextPage ?? expected.ariaNextPage
+    const page2 = lang === 'zh' ? '2.html' : `${lang}/2.html`
+    const paginatedFiles = [home, ...(existsSync(resolve(DIST_DIR, page2)) ? [page2] : [])]
+
+    for (const file of paginatedFiles) {
+      const doc = parse(readFileSync(resolve(DIST_DIR, file), 'utf-8'))
+      const paginationNav = doc.querySelector('nav.pagination')
+      if (!paginationNav) {
+        continue
+      }
+
+      assert.equal(
+        paginationNav.getAttribute('aria-label'),
+        expected.ariaPagination,
+        `${file} pagination nav should have localized aria-label`,
+      )
+
+      const buttons = paginationNav.querySelectorAll('.pagination-btn')
+      assert.equal(buttons.length, 2, `${file} pagination should render previous and next controls`)
+
+      const [prevControl, nextControl] = buttons
+      const prevAriaLabel = prevControl.getAttribute('aria-label') ?? ''
+      const nextAriaLabel = nextControl.getAttribute('aria-label') ?? ''
+      const prevText = prevControl.querySelector('.pagination-text')?.text.trim() ?? ''
+      const nextText = nextControl.querySelector('.pagination-text')?.text.trim() ?? ''
+
+      assert.equal(prevAriaLabel, expected.ariaPreviousPage, `${file} prev control aria-label`)
+      assert.equal(prevText, expectedPrevVisible, `${file} prev control visible text`)
+      assert.ok(
+        prevAriaLabel.toLowerCase().includes(prevText.toLowerCase()),
+        `${file} prev control aria-label ("${prevAriaLabel}") must include visible text ("${prevText}")`,
+      )
+
+      assert.equal(nextAriaLabel, expected.ariaNextPage, `${file} next control aria-label`)
+      assert.equal(nextText, expectedNextVisible, `${file} next control visible text`)
+      assert.ok(
+        nextAriaLabel.toLowerCase().includes(nextText.toLowerCase()),
+        `${file} next control aria-label ("${nextAriaLabel}") must include visible text ("${nextText}")`,
+      )
+    }
   }
 })

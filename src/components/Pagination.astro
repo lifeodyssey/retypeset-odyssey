@@ -12,6 +12,8 @@ interface Props {
 const { currentPage, totalPages, baseUrl, pagePrefix } = Astro.props
 const { currentLang } = getPageInfo(Astro.url.pathname)
 const currentUI = getUI(currentLang)
+const previousPageLabel = currentUI.previousPage ?? currentUI.ariaPreviousPage
+const nextPageLabel = currentUI.nextPage ?? currentUI.ariaNextPage
 
 // Generate page URL - page 1 has no suffix, others have /2, /3, etc.
 function getPageUrl(page: number): string {
@@ -65,13 +67,13 @@ const visiblePages = getVisiblePages()
 ? (
         <a href={prevUrl} class="pagination-btn" aria-label={currentUI.ariaPreviousPage}>
           <span class="pagination-arrow" aria-hidden="true">‹</span>
-          <span class="pagination-text">Prev</span>
+          <span class="pagination-text">{previousPageLabel}</span>
         </a>
       )
 : (
         <button type="button" class="pagination-btn disabled" disabled aria-label={currentUI.ariaPreviousPage}>
           <span class="pagination-arrow" aria-hidden="true">‹</span>
-          <span class="pagination-text">Prev</span>
+          <span class="pagination-text">{previousPageLabel}</span>
         </button>
       )}
 
@@ -130,13 +132,13 @@ const visiblePages = getVisiblePages()
       {hasNext
 ? (
         <a href={nextUrl} class="pagination-btn" aria-label={currentUI.ariaNextPage}>
-          <span class="pagination-text">Next</span>
+          <span class="pagination-text">{nextPageLabel}</span>
           <span class="pagination-arrow" aria-hidden="true">›</span>
         </a>
       )
 : (
         <button type="button" class="pagination-btn disabled" disabled aria-label={currentUI.ariaNextPage}>
-          <span class="pagination-text">Next</span>
+          <span class="pagination-text">{nextPageLabel}</span>
           <span class="pagination-arrow" aria-hidden="true">›</span>
         </button>
       )}
