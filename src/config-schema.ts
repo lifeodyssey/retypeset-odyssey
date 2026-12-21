@@ -50,12 +50,14 @@ export const ThemeConfigSchema = z.object({
     light: z.object({
       primary: z.string(),
       secondary: z.string(),
+      muted: z.string().optional().default('oklch(52% 0.005 298)'),
       background: z.string(),
       highlight: z.string(),
     }),
     dark: z.object({
       primary: z.string(),
       secondary: z.string(),
+      muted: z.string().optional().default('oklch(64% 0.005 298)'),
       background: z.string(),
       highlight: z.string(),
     }),

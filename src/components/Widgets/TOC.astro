@@ -38,7 +38,7 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
         aria-controls="toc-accordion-wrapper"
         aria-expanded="false"
         aria-label={tocLabel}
-        class="h-11 w-full flex cursor-pointer items-center justify-between rounded-md px-3.5 text-3.5 c-primary/90 transition-colors xl:(h-10 justify-start rounded px-0 c-secondary/65 ease-out hover:c-primary) hover:c-primary"
+        class="h-11 w-full flex cursor-pointer items-center justify-between rounded-md px-3.5 text-3.5 c-primary/90 transition-colors xl:(h-10 justify-start rounded px-0 c-muted ease-out hover:c-primary) hover:c-primary"
       >
         {/* Title + Icon on < xl */}
         <span id="toc-mobile-text" class="flex items-center gap-2 font-semibold xl:hidden">
@@ -205,7 +205,7 @@ a:target-current {
   --at-apply: 'xl:(c-primary font-medium)';
 }
 .toc-links-h2, .toc-links-h3, .toc-links-h4, .toc-links-h5, .toc-links-h6 {
-  --at-apply: 'min-h-6 flex items-center py-0.75 text-balance text-sm leading-snug font-normal no-underline after:bottom-0.15em xl:(text-3.2 c-secondary/75 hover:c-primary hover:font-medium)';
+  --at-apply: 'min-h-6 flex items-center py-0.75 text-balance text-sm leading-snug font-normal no-underline after:bottom-0.15em xl:(text-3.2 c-muted hover:c-primary hover:font-medium)';
   transition: color 0.15s ease-out, font-weight 0.15s ease-out;
 }
 

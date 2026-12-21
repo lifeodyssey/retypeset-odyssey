@@ -173,3 +173,24 @@ test('defaults from separate parses do not share mutable groups or arrays', () =
   assert.deepEqual(second.comment.waline.emoji, [])
   assert.equal(second.seo.person.name, '')
 })
+
+test('color.light.muted and color.dark.muted fall back to verified defaults when omitted and accept overrides', () => {
+  const input = fixture()
+  delete input.color.light.muted
+  delete input.color.dark.muted
+
+  const withDefaults = ThemeConfigSchema.parse(input)
+  assert.equal(withDefaults.color.light.muted, 'oklch(52% 0.005 298)')
+  assert.equal(withDefaults.color.dark.muted, 'oklch(64% 0.005 298)')
+
+  const overridden = ThemeConfigSchema.parse({
+    ...input,
+    color: {
+      ...input.color,
+      light: { ...input.color.light, muted: 'oklch(48% 0.01 250)' },
+      dark: { ...input.color.dark, muted: 'oklch(68% 0.01 250)' },
+    },
+  })
+  assert.equal(overridden.color.light.muted, 'oklch(48% 0.01 250)')
+  assert.equal(overridden.color.dark.muted, 'oklch(68% 0.01 250)')
+})
