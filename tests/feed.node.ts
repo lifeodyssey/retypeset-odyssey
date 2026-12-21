@@ -42,6 +42,9 @@ registerHooks({
     if (specifier === 'astro:assets') {
       return { url: 'mock:astro-assets', shortCircuit: true }
     }
+    if (specifier === 'virtual:retypeset/feed-images') {
+      return { url: 'mock:feed-images', shortCircuit: true }
+    }
     if (specifier === '@/config') {
       return { url: 'mock:feed-config', shortCircuit: true }
     }
@@ -186,24 +189,24 @@ export function getPostDescription(post) {
       }
     }
 
-    const result = nextLoad(url, context)
-    if (url.includes('/src/utils/feed.ts') && typeof result.source === 'string') {
+    if (url === 'mock:feed-images') {
       return {
-        ...result,
-        source: result.source.replace(
-          /import\.meta\.glob(?:<[^>]+>)?\([\s\S]*?\)/,
-          `new Proxy({}, {
+        format: 'module',
+        shortCircuit: true,
+        source: `
+export const feedImages = new Proxy({}, {
   get(_target, prop) {
     if (typeof prop !== 'string') return undefined
     const harness = globalThis.__feedTestHarness
     if (!harness || !(prop in harness.imageDelaysMs)) return undefined
     return async () => ({ default: { path: prop } })
   },
-})`,
-        ),
+})
+`,
       }
     }
-    return result
+
+    return nextLoad(url, context)
   },
 })
 

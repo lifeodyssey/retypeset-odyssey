@@ -93,6 +93,9 @@ jobs:
       - name: Test OG draft filtering and persistent cache
         run: pnpm test:og
 
+      - name: Test referenced-only feed image virtual module
+        run: pnpm test:feed-images
+
       - name: Cache Open Graph images
         uses: actions/cache@v4
         with:
