@@ -82,7 +82,8 @@ const pageTitle = postTitle ? `${postTitle} | ${siteTitle}` : `${siteTitle} - ${
 const pageDescription = postDescription || siteDescription
 const canonicalPath = getCanonicalPath(Astro.url.pathname)
 const canonicalUrl = new URL(canonicalPath, themeConfig.site.url)
-const omitHreflang = is404 || noindexProp
+const noindex = noindexProp || shouldNoindex(Astro.url.pathname)
+const omitHreflang = is404 || noindex
 const pageLangs = omitHreflang ? [] : (supportedLangs.length > 0 ? supportedLangs : allLocales)
 const alternateLinks = pageLangs.map(lang => ({
   lang,
@@ -108,7 +109,6 @@ const personId = new URL('#person', siteRoot).href
 const websiteId = new URL('#website', siteRoot).href
 const webpageId = new URL('#webpage', canonicalUrl).href
 const person = themeConfig.seo?.person ?? {}
-const noindex = noindexProp || shouldNoindex(Astro.url.pathname)
 const personNode: Record<string, unknown> = {
   '@type': 'Person',
   '@id': personId,
@@ -269,14 +269,13 @@ const jsonLd = serializeJsonLd({
   <link rel="preload" href={withBase('/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2', base)} as="font" type="font/woff2" crossorigin />
 )}
 <link rel="preload" href={withBase('/fonts/Snell-Black-SF.woff2', base)} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={withBase('/fonts/Snell-Bold-SF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={withBase('/fonts/STIX-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={withBase('/fonts/STIX-Italic-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href={cjkFontCSS} media="print" onload={`this.media='all'`} />
+<link rel="stylesheet" href={cjkFontCSS} media="print" data-async-stylesheet />
 <noscript><link rel="stylesheet" href={cjkFontCSS} /></noscript>
 {katexEnabled && hasMath && (
   <>
-    <link rel="stylesheet" href={katexCSS} media="print" onload={`this.media='all'`} />
+    <link rel="stylesheet" href={katexCSS} media="print" data-async-stylesheet />
     <noscript><link rel="stylesheet" href={katexCSS} /></noscript>
   </>
 )}
@@ -386,6 +385,21 @@ const jsonLd = serializeJsonLd({
     return shouldReduceMotion
   }
 
+  // Activate deferred stylesheets without inline onload event handlers
+  function activateAsyncStylesheets(doc = document) {
+    const links = doc.querySelectorAll('link[rel="stylesheet"][media="print"][data-async-stylesheet]')
+    for (const link of links) {
+      if (link.sheet) {
+        link.media = 'all'
+      }
+      else {
+        link.addEventListener('load', () => {
+          link.media = 'all'
+        }, { once: true })
+      }
+    }
+  }
+
   const MAX_ANIMATED_POST_BLOCKS = 7
   const SOFT_NAV_CLEANUP_FALLBACK_MS = 1200
   let softNavToken = 0
@@ -477,16 +491,19 @@ const jsonLd = serializeJsonLd({
       }
     })
 
+    // Activate deferred stylesheets and schedule soft-nav cleanup after client-side swap
     document.addEventListener('astro:after-swap', () => {
+      activateAsyncStylesheets()
       if (document.documentElement.hasAttribute('data-soft-nav')) {
         scheduleSoftNavCleanup(softNavToken)
       }
     })
   }
 
-  // Initialize theme on first load (cold loads never set data-soft-nav)
+  // Initialize theme, motion preference, and deferred stylesheets on first load (cold loads never set data-soft-nav)
   initTheme()
   initMotionPref()
+  activateAsyncStylesheets()
 })()
 </script>
 

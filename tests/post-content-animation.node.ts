@@ -110,6 +110,7 @@ function createMockDocument(options: { supportsViewTransitions?: boolean, postCo
     head: {
       querySelector: (selector: string) => (selector === 'meta[name="theme-color"]' ? metaThemeColor : null),
     },
+    querySelectorAll: () => [],
     getElementById: (id: string) => (id === 'post-content' ? postContent : null),
     setPostContentChildren(count: number | null) {
       if (count === null) {

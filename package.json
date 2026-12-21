@@ -62,6 +62,7 @@
     "test:analytics-partytown": "tsx --test tests/analytics-partytown.node.ts",
     "test:apiflash-og-image": "tsx --test tests/apiflash-og-image.node.ts",
     "test:giscus-theme": "tsx --test tests/giscus-theme.node.ts",
+    "test:comment-providers": "tsx --test tests/comment-providers.node.ts",
     "test:footer-output": "tsx --test tests/footer-output.node.ts",
     "test:llms": "tsx --test tests/llms.node.ts",
     "test:llms-output": "tsx --test tests/llms-output.node.ts",
