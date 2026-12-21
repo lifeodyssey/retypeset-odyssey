@@ -47,7 +47,7 @@
   --at-apply: 'my-0.5 border-none p-0 text-3'
 }
 #twikoo .el-input__inner::placeholder {
-  --at-apply: 'c-secondary/25'
+  --at-apply: 'c-muted'
 }
 #twikoo .el-textarea__inner {
   --at-apply: 'border-secondary/25 py-2 leading-6'
@@ -149,7 +149,7 @@
   --at-apply: 'min-h-20';
 }
 #waline .wl-editor::placeholder {
-  --at-apply: 'c-primary/25';
+  --at-apply: 'c-muted';
 }
 #waline .wl-footer {
   --at-apply: 'm-2';
@@ -173,7 +173,7 @@
   --at-apply: 'border-secondary/25 bg-background';
 }
 #waline .wl-gif-popup input::placeholder {
-  --at-apply: 'text-3.5 c-secondary/30';
+  --at-apply: 'text-3.5 c-muted';
 }
 #waline .wl-gallery {
   --at-apply: 'scrollbar-hidden';
