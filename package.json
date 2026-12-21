@@ -77,6 +77,7 @@
     "test:katex-gating": "tsx --test tests/katex-gating.node.ts",
     "test:list-transitions": "tsx --test tests/list-view-transition.node.ts",
     "test:aria-labels": "tsx --test tests/aria-labels.node.ts",
+    "test:heading-demotion": "tsx --test tests/heading-demotion.node.ts",
     "test:layout-semantics": "tsx --test tests/layout-semantics-scroll.node.ts",
     "test:audit-fixes": "tsx --test tests/audit-fixes.node.ts"
   },

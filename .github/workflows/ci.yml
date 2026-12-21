@@ -66,6 +66,9 @@ jobs:
       - name: Test directive plugin security and HAST output
         run: pnpm test:directives
 
+      - name: Test rehype heading demotion plugin
+        run: pnpm test:heading-demotion
+
       - name: Test contrast tokens and Mermaid theme contrast
         run: pnpm test:contrast-tokens
 

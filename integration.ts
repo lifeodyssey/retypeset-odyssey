@@ -18,6 +18,7 @@ import { discoverCollections } from './discover-collections'
 import { ThemeConfigSchema } from './src/config-schema'
 import { langMap, toHreflang } from './src/i18n/config'
 import { rehypeCodeCopyButton } from './src/plugins/rehype-code-copy-button.mjs'
+import { rehypeDemoteHeadings } from './src/plugins/rehype-demote-headings.mjs'
 import { rehypeExternalLinks } from './src/plugins/rehype-external-links.mjs'
 import { rehypeHeadingAnchor } from './src/plugins/rehype-heading-anchor.mjs'
 import { rehypeImageProcessor } from './src/plugins/rehype-image-processor.mjs'
@@ -429,6 +430,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               rehypePlugins: [
                 rehypeKatex,
                 [rehypeMermaid, { strategy: 'pre-mermaid' }],
+                rehypeDemoteHeadings,
                 rehypeSlug,
                 [rehypeHeadingAnchor, { defaultLocale }],
                 rehypeImageProcessor,
