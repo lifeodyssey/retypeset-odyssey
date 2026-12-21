@@ -99,7 +99,7 @@ Already encoded in `uno.config.ts`:
 |--------------|-----------------|-------------------------------------------|
 | `font-title` | Snell-Black     | Site title, page H1 on listing pages      |
 | `font-navbar`| STIX-Italic     | Subtitle, breadcrumbs, post metadata      |
-| `font-time`  | Snell-Bold      | Dates, reading-time, all temporal labels  |
+| `font-time`  | STIX            | Dates, reading-time, all temporal labels  |
 | `font-serif` | STIX            | Body copy (with `heti` CJK typography)    |
 | `EarlySummer`| EarlySummer-VF  | CJK characters (subset, variable weight)  |
 | (fallback)   | NotoSansSC      | CJK fallback when EarlySummer misses      |

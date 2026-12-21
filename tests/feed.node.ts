@@ -273,7 +273,7 @@ test('generateRSS and generateAtom share a single memoized Feed per locale', asy
   assert.equal(harness.getPostsCalls.length, 1)
   assert.equal(harness.getPostsCalls[0], undefined)
   assert.match(rssXml, /<title><!\[CDATA\[Default Locale Post\]\]><\/title>/)
-  assert.match(atomXml, /<title type="html"><!\[CDATA\[Default Locale Post\]\]><\/title>/)
+  assert.match(atomXml, /<title>Default Locale Post<\/title>/)
   assert.match(rssXml, /rss-style\.xsl/)
   assert.match(atomXml, /atom-style\.xsl/)
 

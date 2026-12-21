@@ -7,6 +7,7 @@ import PostList from '@/components/PostList.astro'
 import { allLocales, POSTS_PER_PAGE } from '@/config'
 import { getLangFromLocale, getLangRouteParam } from '@/i18n/lang'
 import { getLocalizedPath } from '@/i18n/path'
+import { ui } from '@/i18n/ui'
 import Layout from '@/layouts/Layout.astro'
 import { getPosts } from '@/utils/content'
 import { getSupportedLangsForPage } from '@/utils/seo'
@@ -49,12 +50,16 @@ export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
 const page = Astro.props.page as Page<Post>
 const supportedLangs = (Astro.props.supportedLangs ?? []) as Language[]
 const currentLang = getLangFromLocale(Astro.currentLocale)
+const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 
 // Base URL for pagination (root path for the language)
 const baseUrl = getLocalizedPath('/', currentLang)
 ---
 
-<Layout supportedLangs={supportedLangs}>
+<Layout
+  postTitle={page.currentPage > 1 ? `${currentUI.posts ?? 'Posts'} - ${page.currentPage}` : undefined}
+  supportedLangs={supportedLangs}
+>
   <section class="mb-7.5">
     <div class="uno-decorative-line" />
     <PostList posts={page.data} lang={currentLang} />

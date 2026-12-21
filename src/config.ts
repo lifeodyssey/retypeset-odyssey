@@ -46,12 +46,14 @@ const defaults = {
     light: {
       primary: 'oklch(25% 0.005 298)',
       secondary: 'oklch(40% 0.005 298)',
+      muted: 'oklch(52% 0.005 298)',
       background: 'oklch(96% 0.005 298)',
       highlight: 'oklch(0.93 0.195089 103.2532 / 0.5)',
     },
     dark: {
       primary: 'oklch(92% 0.005 298)',
       secondary: 'oklch(77% 0.005 298)',
+      muted: 'oklch(64% 0.005 298)',
       background: 'oklch(22% 0.005 298)',
       highlight: 'oklch(0.78 0.15 80 / 0.28)',
     },
