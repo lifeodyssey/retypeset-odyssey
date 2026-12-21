@@ -1,8 +1,6 @@
----
-import 'lite-youtube-embed/src/lite-yt-embed.css'
----
-
 <script>
+import liteYoutubeCSS from 'lite-youtube-embed/src/lite-yt-embed.css?url'
+
 // Paper-aligned Mermaid theme variables for light and dark modes
 function getMermaidConfig(isDark: boolean) {
   const fontFamily = 'STIX, EarlySummer, ui-serif, Georgia, Cambria, "Times New Roman", Times, serif'
@@ -87,11 +85,26 @@ async function setupMermaidEmbeds() {
   }
 }
 
-// Load YouTube embed script
+// Load YouTube embed stylesheet and script
 async function setupYouTubeEmbeds() {
   const youtube = document.querySelectorAll('lite-youtube')
   if (youtube.length === 0) {
     return
+  }
+
+  if (!document.getElementById('lite-youtube-css')) {
+    const link = document.createElement('link')
+    link.id = 'lite-youtube-css'
+    link.rel = 'stylesheet'
+    link.href = liteYoutubeCSS
+    document.head.appendChild(link)
+  }
+
+  if (!document.getElementById('lite-youtube-override-css')) {
+    const style = document.createElement('style')
+    style.id = 'lite-youtube-override-css'
+    style.textContent = 'lite-youtube > .lty-playbtn { filter: none; }'
+    document.head.appendChild(style)
   }
 
   try {

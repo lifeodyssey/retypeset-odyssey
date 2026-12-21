@@ -102,6 +102,9 @@ jobs:
       - name: Test per-page KaTeX stylesheet gating
         run: pnpm test:katex-gating
 
+      - name: Test feature and route stylesheet scoping
+        run: pnpm test:stylesheet-scoping
+
       - name: Test dynamic list view transitions and listing HTML output
         run: pnpm test:list-transitions
 
