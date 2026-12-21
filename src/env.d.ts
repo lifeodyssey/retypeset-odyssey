@@ -23,3 +23,9 @@ interface PagefindUIInstance {
 }
 
 declare const PagefindUI: PagefindUIConstructor
+
+declare module 'virtual:retypeset/comment-providers' {
+  import type { AstroComponentFactory } from 'astro/runtime/server/index.js'
+
+  export const commentProviders: readonly AstroComponentFactory[]
+}
