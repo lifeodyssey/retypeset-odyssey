@@ -9,7 +9,13 @@ import { ui } from '@/i18n/ui'
 import { memoize } from '@/utils/cache'
 import { getPosts, getPostSlug } from '@/utils/content'
 import { getPostDescription } from '@/utils/description'
-import { escapeFeedHtmlText, renderFeedMarkdown, sanitizeFeedHtml } from '@/utils/feed-markdown'
+import {
+  escapeFeedHtmlText,
+  normalizeAtomEntryTitles,
+  renderFeedMarkdown,
+  sanitizeFeedHtml,
+  sanitizeFeedPlainTitle,
+} from '@/utils/feed-markdown'
 
 const { title, description, i18nTitle, url, author } = themeConfig.site
 const { follow } = themeConfig.seo ?? {}
@@ -161,7 +167,7 @@ export async function generateFeed({ lang }: { lang?: Language } = {}) {
     const updateDate = post.data.updated ? new Date(post.data.updated) : publishDate
 
     feed.addItem({
-      title: escapeFeedHtmlText(post.data.title),
+      title: sanitizeFeedPlainTitle(post.data.title),
       id: link,
       link,
       description: escapeFeedHtmlText(getPostDescription(post, 'feed')),
@@ -216,8 +222,9 @@ export async function generateAtom(context: APIContext) {
     lang: context.params?.lang as Language | undefined,
   })
 
-  // Add XSLT stylesheet to Atom feed
-  let atomXml = feed.atom1()
+  // Convert Atom entry titles from type="html" CDATA to RFC 4287 plain-text XML nodes
+  // and attach the XSLT stylesheet preview.
+  let atomXml = normalizeAtomEntryTitles(feed.atom1())
   atomXml = atomXml.replace(
     '<?xml version="1.0" encoding="utf-8"?>',
     `<?xml version="1.0" encoding="utf-8"?>\n<?xml-stylesheet href="${base}/feeds/atom-style.xsl" type="text/xsl"?>`,
