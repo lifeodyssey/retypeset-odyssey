@@ -115,7 +115,7 @@ html.dark .heti pre span {
   --at-apply: 'relative pl-8';
 }
 .heti code span.line::before {
-  --at-apply: 'absolute left-0 w-4 c-secondary/40 leading-1.9em';
+  --at-apply: 'absolute left-0 w-4 c-muted leading-1.9em';
   content: counter(line);
   counter-increment: line;
   direction: rtl;

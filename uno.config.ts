@@ -20,7 +20,6 @@ export default defineConfig({
         dark: {
           colors: {
             ...dark,
-            muted: 'oklch(64% 0.005 298)', // 5.14:1 on dark background
             note: 'oklch(70.7% 0.165 254.624)', // blue-400 (6.57:1)
             tip: 'oklch(76.5% 0.177 163.223)', // emerald-400 (8.96:1)
             important: 'oklch(71.4% 0.203 305.504)', // purple-400 (6.21:1)
@@ -34,7 +33,6 @@ export default defineConfig({
   theme: {
     colors: {
       ...light,
-      muted: 'oklch(52% 0.005 298)', // 4.91:1 on light background
       note: 'oklch(48.8% 0.243 264.376)', // blue-700 (6.07:1)
       tip: 'oklch(48% 0.118 165.612)', // emerald (5.34:1)
       important: 'oklch(49.6% 0.265 301.924)', // purple-700 (6.29:1)

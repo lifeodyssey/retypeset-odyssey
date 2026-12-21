@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { parse } from 'node-html-parser'
 import { toHreflang } from '../src/i18n/config.ts'
+import { isHomePage, shouldNoindex } from '../src/utils/page.ts'
 import { getSupportedLangsForPage } from '../src/utils/seo.ts'
 import { addXDefaultSitemapLink } from '../src/utils/sitemap.ts'
 
@@ -126,4 +129,124 @@ test('empty collection index pages emit noindex, follow and omit outbound hrefla
       `${file} must keep og:locale`,
     )
   }
+})
+
+async function walkHtmlFiles(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { withFileTypes: true })
+  const files: string[] = []
+  for (const entry of entries) {
+    const fullPath = join(dir, entry.name)
+    if (entry.isDirectory()) {
+      files.push(...await walkHtmlFiles(fullPath))
+    }
+    else if (entry.name.endsWith('.html')) {
+      files.push(fullPath)
+    }
+  }
+  return files
+}
+
+test('shouldNoindex and isHomePage classify auto-noindexed and paginated homepage routes accurately', () => {
+  for (const path of [
+    '/search',
+    '/search.html',
+    '/en/search',
+    '/ja/search.html',
+    '/404',
+    '/404.html',
+    '/2',
+    '/2.html',
+    '/en/2',
+    '/ja/3.html',
+    '/notes/page/2',
+    '/en/journals/page/3',
+    '/tags/AI',
+    '/en/tags/AI',
+    '/categories/Tech',
+    '/en/categories/Tech',
+  ]) {
+    assert.equal(shouldNoindex(path), true, `expected shouldNoindex(${path}) to be true`)
+  }
+
+  for (const path of [
+    '/',
+    '/index.html',
+    '/en',
+    '/en.html',
+    '/ja',
+    '/posts/hello',
+    '/notes',
+    '/journals',
+    '/tags',
+    '/categories',
+    '/about',
+    '/timeline',
+  ]) {
+    assert.equal(shouldNoindex(path), false, `expected shouldNoindex(${path}) to be false`)
+  }
+
+  // Paginated homepage routes must still be treated as homepage so breadcrumbs stay omitted
+  for (const path of ['/', '/2', '/2.html', '/en', '/en/2', '/en/2.html', '/ja/3']) {
+    assert.equal(isHomePage(path), true, `expected isHomePage(${path}) to be true`)
+  }
+  assert.equal(isHomePage('/404'), false)
+})
+
+test('auto-noindexed built pages emit noindex, follow, keep og:locale/canonical, and omit hreflang and og:locale:alternate', async () => {
+  for (const file of ['search.html', 'en/search.html', 'ja/search.html']) {
+    const html = parse(await readFile(new URL(`../dist/${file}`, import.meta.url), 'utf8'))
+    assert.equal(
+      html.querySelector('head meta[name="robots"]')?.getAttribute('content'),
+      'noindex, follow',
+      `${file} must render noindex, follow`,
+    )
+    assert.equal(
+      html.querySelectorAll('head link[rel="alternate"][hreflang]').length,
+      0,
+      `${file} must omit hreflang links when auto-noindexed`,
+    )
+    assert.equal(
+      html.querySelectorAll('head meta[property="og:locale:alternate"]').length,
+      0,
+      `${file} must omit og:locale:alternate when auto-noindexed`,
+    )
+    assert.ok(
+      html.querySelector('head meta[property="og:locale"]')?.getAttribute('content'),
+      `${file} must keep og:locale`,
+    )
+    assert.ok(
+      html.querySelector('head link[rel="canonical"]')?.getAttribute('href'),
+      `${file} must keep self-referencing canonical`,
+    )
+  }
+
+  const distDir = fileURLToPath(new URL('../dist', import.meta.url))
+  const htmlFiles = await walkHtmlFiles(distDir)
+  let checkedNoindexCount = 0
+
+  for (const file of htmlFiles) {
+    const html = parse(await readFile(file, 'utf8'))
+    const robots = html.querySelector('head meta[name="robots"]')?.getAttribute('content') ?? ''
+    if (!robots.includes('noindex')) {
+      continue
+    }
+
+    checkedNoindexCount++
+    assert.equal(
+      html.querySelectorAll('head link[rel="alternate"][hreflang]').length,
+      0,
+      `${file} is noindex and must omit all hreflang links`,
+    )
+    assert.equal(
+      html.querySelectorAll('head meta[property="og:locale:alternate"]').length,
+      0,
+      `${file} is noindex and must omit all og:locale:alternate tags`,
+    )
+    assert.ok(
+      html.querySelector('head meta[property="og:locale"]')?.getAttribute('content'),
+      `${file} must keep og:locale`,
+    )
+  }
+
+  assert.ok(checkedNoindexCount >= 4, `expected at least 4 noindex pages in dist, found ${checkedNoindexCount}`)
 })
