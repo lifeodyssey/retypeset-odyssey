@@ -98,9 +98,14 @@ test('HTML pages load font-cjk CSS asynchronously with noscript fallback and sco
       assert.equal(subsetPreload, null, `${file} (non-CJK locale) must NOT preload EarlySummer-VF-Subset.woff2`)
     }
 
-    const asyncLink = html.querySelector(`head link[rel="stylesheet"][href="${expectedHref}"][media="print"]`)
-    assert.ok(asyncLink, `${file} must load ${expectedHref} asynchronously with media="print"`)
-    assert.match(asyncLink.getAttribute('onload') ?? '', /this\.media\s*=\s*['"]all['"]/)
+    const asyncLink = html.querySelector(`head link[rel="stylesheet"][href="${expectedHref}"][media="print"][data-async-stylesheet]`)
+    assert.ok(asyncLink, `${file} must load ${expectedHref} asynchronously with media="print" and data-async-stylesheet`)
+    assert.equal(asyncLink.getAttribute('onload'), undefined, `${file} must not use an inline onload handler on ${expectedHref}`)
+
+    const hasStylesheetActivator = html
+      .querySelectorAll('head script')
+      .some(script => script.rawText.includes('data-async-stylesheet'))
+    assert.ok(hasStylesheetActivator, `${file} must include a CSP-safe script to activate deferred stylesheets`)
 
     const noscriptHasFallback = html
       .querySelectorAll('head noscript')

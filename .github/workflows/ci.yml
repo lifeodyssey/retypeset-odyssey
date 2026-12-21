@@ -63,6 +63,12 @@ jobs:
       - name: Test excerpt description sanitizer
         run: pnpm test:description
 
+      - name: Test raw-body reading time estimation and caching
+        run: pnpm test:reading-time
+
+      - name: Test feed title and description HTML escaping
+        run: pnpm test:feed-security
+
       - name: Test Markdown image loading attributes
         run: pnpm test:image-processor
 
@@ -71,6 +77,9 @@ jobs:
 
       - name: Test directive plugin security and HAST output
         run: pnpm test:directives
+
+      - name: Test rehype heading demotion plugin
+        run: pnpm test:heading-demotion
 
       - name: Test contrast tokens and Mermaid theme contrast
         run: pnpm test:contrast-tokens
@@ -119,6 +128,9 @@ jobs:
 
       - name: Test layout landmarks and build-time scrollable regions
         run: pnpm test:layout-semantics
+
+      - name: Test scoped gallery wheel listeners
+        run: pnpm test:gallery-wheel
 
       - name: Test production HTML audit fixes
         run: pnpm test:audit-fixes

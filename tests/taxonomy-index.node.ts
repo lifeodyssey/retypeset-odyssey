@@ -39,6 +39,7 @@ declare global {
 }
 
 const cacheModuleUrl = new URL('../src/utils/cache.ts', import.meta.url).href
+const readingTimeModuleUrl = new URL('../src/utils/reading-time.ts', import.meta.url).href
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -50,6 +51,9 @@ registerHooks({
     }
     if (specifier === '@/utils/cache') {
       return { url: cacheModuleUrl, shortCircuit: true }
+    }
+    if (specifier === '@/utils/reading-time') {
+      return { url: readingTimeModuleUrl, shortCircuit: true }
     }
     if (specifier === '@/i18n/path') {
       return { url: 'mock:i18n-path', shortCircuit: true }
@@ -325,7 +329,7 @@ test('pre-indexed taxonomy lookups match naive reference outputs across locales,
   assert.deepEqual(await mod.getUserCategorySupportedLangs('DraftCat'), [])
 })
 
-test('science category preserves dev vs production draft behavior and only renders science posts', async () => {
+test('science category preserves dev vs production draft behavior without calling render()', async () => {
   const posts: MockPostEntry[] = [
     makePost('sci-published-old', {
       lang: 'zh',
@@ -355,7 +359,7 @@ test('science category preserves dev vs production draft behavior and only rende
     }),
   ]
 
-  // Production mode: draft excluded, single getCollection('posts') call, render only on science posts
+  // Production mode: draft excluded, single getCollection('posts') call, zero render() calls
   {
     const { mod, harness } = await loadContentModule(posts, { dev: false })
     const zhSci = await mod.getPostsByCategory('science', 'zh')
@@ -369,13 +373,14 @@ test('science category preserves dev vs production draft behavior and only rende
     assert.strictEqual(defaultSci, zhSci)
     assert.equal(harness.getCollectionCalls, 1)
     assert.deepEqual(
-      [...harness.renderCalls].sort(),
-      ['sci-published-new', 'sci-published-old'],
-      'addMetaToPost should only run on science posts',
+      harness.renderCalls,
+      [],
+      'addMetaToPost should compute reading time from body without calling render()',
     )
+    assert.ok(zhSci.every(p => p.remarkPluginFrontmatter.minutes >= 1))
   }
 
-  // Development mode: draft science post included, still cached across locales and render only on science posts
+  // Development mode: draft science post included, still cached across locales and zero render() calls
   {
     const { mod, harness } = await loadContentModule(posts, { dev: true })
     const zhSci = await mod.getPostsByCategory('science', 'zh')
@@ -384,10 +389,8 @@ test('science category preserves dev vs production draft behavior and only rende
     assert.deepEqual(zhSci.map(p => p.id), ['sci-draft', 'sci-published-new', 'sci-published-old'])
     assert.strictEqual(enSci, zhSci)
     assert.equal(harness.getCollectionCalls, 1)
-    assert.deepEqual(
-      [...harness.renderCalls].sort(),
-      ['sci-draft', 'sci-published-new', 'sci-published-old'],
-    )
+    assert.deepEqual(harness.renderCalls, [])
+    assert.ok(zhSci.every(p => p.remarkPluginFrontmatter.minutes >= 1))
 
     // Published-only taxonomy helpers still exclude drafts in dev mode (science shows across all locales when any published science post exists)
     assert.deepEqual(await mod.getCategorySupportedLangs('science'), ['zh', 'en', 'ja'])

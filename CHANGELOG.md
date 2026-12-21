@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.3.0 - 2026-12-21
+
+### Upgrade & Deployment Notes
+
+- **CSP-safe deferred stylesheets (no inline `onload` handlers)** (#58): Deferred CJK font and KaTeX `<link rel="stylesheet" media="print">` tags no longer emit inline `onload="this.media='all'"` attributes. Instead, they carry `data-async-stylesheet` and are activated inside the existing deterministic `<head>` `<script is:inline>` block (including across Astro View Transitions via `astro:after-swap`, with `<noscript>` fallbacks intact). Consumers enforcing strict SHA-256 `script-src` CSP policies (without `'unsafe-inline'`) can drop legacy `onload` bridges and simply hash the updated `<head>` inline script at build time; consumers keeping `'unsafe-inline'` require no changes.
+- **Removed unused `Snell-Bold` font asset and `@font-face`** (#52): Deleted `public/fonts/Snell-Bold-SF.woff2` (47.8 KiB), its `@font-face` rule in `src/styles/font.css`, and its `<link rel="preload">` in `Head.astro` because `font-time` already resolves to `STIX`. If a downstream site has custom CSS explicitly referencing `font-family: "Snell-Bold"`, switch it to `STIX` or `Snell-Black` (or supply your own font under `public/fonts/`).
+- **New `color.{light,dark}.muted` config tokens & visible AA contrast lift** (#57): Added optional `color.light.muted` (default `oklch(52% 0.005 298)`, 4.91:1 on light bg) and `color.dark.muted` (default `oklch(64% 0.005 298)`, 5.14:1 on dark bg) to `default-config.yaml`, `src/config.ts`, and `ThemeConfigSchema`, migrating muted dates, TOC links/toggle, code line numbers, and comment placeholders from low-contrast alpha modifiers (`c-secondary/70`, `/65`, `/40`, `/25`) to full-opacity `c-muted`. Existing consumer YAML configs omitting `muted` remain fully backwards-compatible via schema defaults.
+
+### Security
+
+- Remove inline `onload` event handlers from deferred CJK font and KaTeX stylesheet links in `src/layouts/Head.astro` and activate them via the existing head script (`data-async-stylesheet` + `astro:after-swap`) to support strict SHA-256 CSP without `'unsafe-inline'` (#58).
+- Sanitize feed item titles and escape HTML in feed descriptions across Atom 1.0 and RSS 2.0 feeds (`src/utils/feed.ts`, `src/utils/feed-markdown.ts`, `src/utils/description.ts`), stripping raw/reconstructed HTML tags, keeping plain-text punctuation (`&`, `'`, `"`) intact in RSS CDATA titles, and emitting RFC 4287 plain-text Atom `<title>` nodes so neither RSS/Atom readers nor XSLT previews suffer HTML injection or literal `&amp;`/`&#39;` entity corruption (#53).
+- Add explicit read-only `permissions: contents: read` to `.github/workflows/ci.yml` (#51).
+
+### Performance
+
+- Gate comment provider imports (`Giscus`, `Twikoo`, `Waline`) behind a build-time Vite virtual module (`virtual:retypeset/comment-providers` in `integration.ts`) so disabled providers and their static `?url` JS/CSS bundles (~1.32 MiB raw) never enter the Vite graph or `dist/_astro/` (#59).
+- Remove the unused `Snell-Bold-SF.woff2` preload, `@font-face` rule, and binary asset, saving 47.8 KiB of initial font preload payload per page (#52).
+
+### SEO & Feeds
+
+- Compute `noindex` (`noindexProp || shouldNoindex(...)`) before `omitHreflang` in `src/layouts/Head.astro` so auto-noindexed routes (`/search`, paginated pages, `/tags/<tag>`, `/categories/<cat>`) consistently omit `hreflang`, `x-default`, and `og:locale:alternate` while keeping `noindex, follow`, `og:locale`, and self-referencing `canonical` (#56).
+- Add localized paginated homepage titles (`${posts} - ${page}`) for page 2+ in `src/pages/[...lang]/[...page].astro` to eliminate duplicate homepage `<title>` tags (#56).
+
+### Accessibility
+
+- Migrate muted text, code line numbers, TOC labels, and Twikoo/Waline placeholders to the semantic `c-muted` token and enforce WCAG 2.2 AA (`>= 4.5:1`) via a static foreground-alpha regression guard in `tests/contrast-tokens.node.ts` (#57).
+- Enforce `>= 24px` (`min-h-6`) TOC link target heights (WCAG 2.2 SC 2.5.8), mark hidden floating reading controls `inert` and `hidden` across scroll and `1280px` breakpoints, manage floating drawer open/close focus restoration, and respect `prefers-reduced-motion` / `.reduce-motion` (#54).
+- Centralize a debounced `sr-only` `role="status"` `aria-live="polite"` region inside `src/utils/pagefind.ts` with transient-loading filtering, rAF re-announcement for identical counts, and View Transitions cleanup (`astro:before-swap`) (#55).
+
 ## 0.2.0 - 2026-12-20
 
 ### Breaking Changes
