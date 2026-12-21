@@ -1,0 +1,4 @@
+/* Override lite-youtube's default play-button filter to match the paper aesthetic. */
+lite-youtube > .lty-playbtn {
+  filter: none;
+}

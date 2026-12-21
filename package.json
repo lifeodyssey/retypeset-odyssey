@@ -80,6 +80,7 @@
     "test:hreflang-sitemap": "tsx --test tests/hreflang-sitemap.node.ts",
     "test:font-loading": "tsx --test tests/font-loading.node.ts",
     "test:katex-gating": "tsx --test tests/katex-gating.node.ts",
+    "test:stylesheet-scoping": "tsx --test tests/stylesheet-scoping.node.ts",
     "test:list-transitions": "tsx --test tests/list-view-transition.node.ts",
     "test:post-content-animation": "tsx --test tests/post-content-animation.node.ts",
     "test:aria-labels": "tsx --test tests/aria-labels.node.ts",
