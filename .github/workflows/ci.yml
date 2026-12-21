@@ -105,6 +105,9 @@ jobs:
       - name: Test dynamic list view transitions and listing HTML output
         run: pnpm test:list-transitions
 
+      - name: Test soft-navigation gated post content animations
+        run: pnpm test:post-content-animation
+
       - name: Test localized ARIA labels
         run: pnpm test:aria-labels
 
