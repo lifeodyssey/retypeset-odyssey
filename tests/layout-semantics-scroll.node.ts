@@ -1,3 +1,4 @@
+import type { HTMLElement } from 'node-html-parser'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
@@ -101,10 +102,68 @@ test('built pages expose top-level landmarks without enclosing aside and maintai
     )
     assert.equal(html.querySelector('aside header'), null, `${file} must not nest <header> inside <aside>`)
     assert.equal(html.querySelector('aside footer'), null, `${file} must not nest <footer> inside <aside>`)
-    assert.ok(html.querySelector('body > div > header'), `${file} must render top-level <header> in neutral div`)
-    assert.ok(html.querySelector('body > div > nav'), `${file} must render top-level <nav> in neutral div`)
-    assert.ok(html.querySelector('body > div > footer'), `${file} must render top-level <footer> in neutral div`)
-    assert.ok(html.querySelector('main#main-content'), `${file} must render <main id="main-content">`)
+
+    const body = html.querySelector('body')
+    assert.ok(body, `${file} must render <body>`)
+    const bodyChildren = body.childNodes.filter(node => node.nodeType === 1) as HTMLElement[]
+
+    const rail = bodyChildren.find(el => el.tagName === 'DIV' && el.querySelector('header') !== null)
+    assert.ok(rail, `${file} must wrap site chrome in a neutral <div> rail`)
+    assert.equal(rail.parentNode, body, `${file} right rail must be a direct child of <body>`)
+
+    const railChildren = (rail.childNodes.filter(node => node.nodeType === 1) as HTMLElement[])
+      .filter(el => el.tagName !== 'SCRIPT')
+    assert.deepEqual(
+      railChildren.map(el => el.tagName),
+      ['HEADER', 'NAV', 'DIV'],
+      `${file} rail must contain header, nav, and .shell-actions in DOM order`,
+    )
+    assert.ok(
+      (railChildren[2].getAttribute('class') ?? '').split(/\s+/).includes('shell-actions'),
+      `${file} rail third child must be .shell-actions`,
+    )
+    assert.equal(rail.querySelector('footer'), null, `${file} must not nest <footer> inside the right rail`)
+
+    const header = html.querySelector('header')
+    const nav = html.querySelector('body > div > nav')
+    const actions = html.querySelector('.shell-actions')
+    const main = html.querySelector('main#main-content')
+    const footer = bodyChildren.find(el => el.tagName === 'FOOTER')
+    assert.ok(header, `${file} must render <header>`)
+    assert.ok(nav, `${file} must render <nav>`)
+    assert.ok(actions, `${file} must render .shell-actions`)
+    assert.ok(main, `${file} must render <main id="main-content">`)
+    assert.ok(footer, `${file} must render <footer> as a direct child of <body>`)
+
+    // Strict semantic DOM order: header -> nav -> actions -> main -> footer.
+    const mainWrapper = bodyChildren.find(el => el === main.parentNode)
+    assert.ok(mainWrapper, `${file} <main> must sit in a direct child wrapper of <body>`)
+    assert.ok(
+      bodyChildren.indexOf(rail) < bodyChildren.indexOf(mainWrapper)
+      && bodyChildren.indexOf(mainWrapper) < bodyChildren.indexOf(footer),
+      `${file} must place main before footer and after the right rail in DOM order`,
+    )
+    assert.ok(
+      railChildren.indexOf(header) < railChildren.indexOf(nav)
+      && railChildren.indexOf(nav) < railChildren.indexOf(actions),
+      `${file} must keep header, nav, actions in DOM order`,
+    )
+
+    // No obsolete flex order-* utilities or max-lg:contents anywhere in body.
+    for (const el of body.querySelectorAll('*')) {
+      const classes = (el.getAttribute('class') ?? '').split(/\s+/).filter(Boolean)
+      assert.ok(
+        !classes.includes('max-lg:contents'),
+        `${file} must not use max-lg:contents on <${el.tagName.toLowerCase()}>`,
+      )
+      for (const cls of classes) {
+        assert.doesNotMatch(
+          cls,
+          /^(?:[a-z0-9-]+:)?order-(?:[1235]|none)$/,
+          `${file} must not use obsolete flex order class "${cls}" on <${el.tagName.toLowerCase()}>`,
+        )
+      }
+    }
 
     // Requirement 2 & 3: Exactly one <h1> and no skipped heading levels
     const headings = html.querySelectorAll('h1, h2, h3, h4, h5, h6')

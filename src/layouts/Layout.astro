@@ -68,14 +68,14 @@ const skipToContentLabel = currentUI.ariaSkipToContent
   <Head {postTitle} {postDescription} {postSlug} {supportedLangs} {noindex} {hasMath} {article} />
   {/*
     Body acts as the mobile content column (centered max-width with padding).
-    On mobile body is a flex column; the rail container's children flatten into
-    body via `display: contents` and pick up `order:N` to match legacy mobile
-    layout: Header → Navbar → main → Footer (Button is `position: absolute`
-    so order is moot).
+    On mobile body is a flex column and landmarks follow natural DOM order:
+    Header → Navbar → Button (position: absolute) → main → Footer.
 
     On desktop body reverts to normal block layout; the centered content
-    column gets its own width via the inner wrapper, and the rail becomes a
-    fixed-positioned flex column to the right of it.
+    column gets its own width via the inner wrapper, Header/Navbar/Button live
+    in a fixed-positioned flex column to its right, and Footer is fixed to the
+    bottom of that same rail column (after main in DOM, so Tab order is
+    semantic on every viewport).
   */}
   <body
     class:list={[
@@ -88,15 +88,14 @@ const skipToContentLabel = currentUI.ariaSkipToContent
     <a href="#main-content" class="skip-link">
       {skipToContentLabel}
     </a>
-    <div class="lg:uno-desktop-rail max-lg:contents">
+    <div class="lg:uno-desktop-rail lg:after:(mt-auto content-empty)">
       <Header />
       <Navbar />
       <Button supportedLangs={supportedLangs} />
-      <Footer />
     </div>
     <div
       class:list={[
-        'order-3 lg:order-none min-w-0',
+        'min-w-0',
         // Desktop: centered narrow column to the left of the fixed rail;
         // at xl+ leave room on the left for the sticky sidebar TOC.
         'lg:(mx-[max(5.75rem,calc(50vw-34.25rem))] my-20 max-w-[min(calc(75vw-16rem),44rem)])',
@@ -108,6 +107,7 @@ const skipToContentLabel = currentUI.ariaSkipToContent
         <slot />
       </main>
     </div>
+    <Footer />
     <SoundEffect />
     <CodeCopyButton />
     <GithubCard />

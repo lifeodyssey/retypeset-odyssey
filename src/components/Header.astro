@@ -21,10 +21,10 @@ const SubtitleTag = 'div'
 
 <header
   class:list={[
-    // Mobile: compact single-row top header (order-1 in body flex column)
-    // leaving right space for the action buttons row.
-    // Desktop: flow child of <aside.uno-desktop-rail>.
-    'order-1 mb-2.5 pr-28 lg:(order-none mb-10.5 pr-0) cjk:tracking-wide',
+    // Mobile: compact single-row top header leaving right space for the
+    // action buttons row without overlapping it in bounding-box terms.
+    // Desktop: flow child of the fixed right-rail wrapper.
+    'mb-2.5 mr-28 lg:(mb-10.5 mr-0) cjk:tracking-wide',
   ]}
 >
   <TitleTag
