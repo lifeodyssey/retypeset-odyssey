@@ -4,9 +4,10 @@
 
 ### Upgrade & Deployment Notes
 
-- **CSP-safe deferred stylesheets (no inline `onload` handlers)** (#58): Deferred CJK font and KaTeX `<link rel="stylesheet" media="print">` tags no longer emit inline `onload="this.media='all'"` attributes. Instead, they carry `data-async-stylesheet` and are activated inside the existing deterministic `<head>` `<script is:inline>` block (including across Astro View Transitions via `astro:after-swap`, with `<noscript>` fallbacks intact). Consumers enforcing strict SHA-256 `script-src` CSP policies (without `'unsafe-inline'`) can drop legacy `onload` bridges and simply hash the updated `<head>` inline script at build time; consumers keeping `'unsafe-inline'` require no changes.
-- **Removed unused `Snell-Bold` font asset and `@font-face`** (#52): Deleted `public/fonts/Snell-Bold-SF.woff2` (47.8 KiB), its `@font-face` rule in `src/styles/font.css`, and its `<link rel="preload">` in `Head.astro` because `font-time` already resolves to `STIX`. If a downstream site has custom CSS explicitly referencing `font-family: "Snell-Bold"`, switch it to `STIX` or `Snell-Black` (or supply your own font under `public/fonts/`).
+- **CSP-safe deferred stylesheets (no inline `onload` handlers)** (#58, #68): Deferred CJK font and KaTeX `<link rel="stylesheet" media="print">` tags no longer emit inline `onload="this.media='all'"` attributes. Instead, they carry `data-async-stylesheet` and are activated inside the existing deterministic `<head>` `<script is:inline>` block (including across Astro View Transitions via `astro:after-swap`, with `<noscript>` fallbacks intact; `#68` also gates `#post-content` soft-navigation animations in the same head script). Consumers enforcing strict SHA-256 `script-src` CSP policies (without `'unsafe-inline'`) can drop legacy `onload` bridges and hash the updated `<head>` inline script at build time; consumers keeping `'unsafe-inline'` require no changes.
+- **Removed unused `Snell-Bold` font asset and moved build-only OG fonts out of `public/fonts`** (#52, #67): Deleted `public/fonts/Snell-Bold-SF.woff2` (47.8 KiB), its `@font-face` rule in `src/styles/font.css`, and its `<link rel="preload">` in `Head.astro` because `font-time` already resolves to `STIX` (#52). Moved build-only OG `.otf` fonts (`NotoSansSC-Bold.otf`, `NotoSansSC-Regular.otf`) to `assets/og-fonts/` (published in the npm tarball and resolved via `themeRoot`) and moved font-subsetting helper files to `tools/font-subset/` so they are no longer copied into `dist/fonts/` (#67).
 - **New `color.{light,dark}.muted` config tokens & visible AA contrast lift** (#57): Added optional `color.light.muted` (default `oklch(52% 0.005 298)`, 4.91:1 on light bg) and `color.dark.muted` (default `oklch(64% 0.005 298)`, 5.14:1 on dark bg) to `default-config.yaml`, `src/config.ts`, and `ThemeConfigSchema`, migrating muted dates, TOC links/toggle, code line numbers, and comment placeholders from low-contrast alpha modifiers (`c-secondary/70`, `/65`, `/40`, `/25`) to full-opacity `c-muted`. Existing consumer YAML configs omitting `muted` remain fully backwards-compatible via schema defaults.
+- **Automatic Markdown heading demotion on non-`about` content** (#63): `rehypeDemoteHeadings` shifts body headings (`h1`..`h5` -> `h2`..`h6`) whenever a post, note, journal, or dynamic collection document contains an `<h1>` (since templates already render `<h1 class="post-title">`). Files under `content/about/` are excluded so about pages keep their single `<h1>`.
 
 ### Security
 
@@ -18,14 +19,24 @@
 
 - Gate comment provider imports (`Giscus`, `Twikoo`, `Waline`) behind a build-time Vite virtual module (`virtual:retypeset/comment-providers` in `integration.ts`) so disabled providers and their static `?url` JS/CSS bundles (~1.32 MiB raw) never enter the Vite graph or `dist/_astro/` (#59).
 - Remove the unused `Snell-Bold-SF.woff2` preload, `@font-face` rule, and binary asset, saving 47.8 KiB of initial font preload payload per page (#52).
+- Move build-only OG `.otf` fonts to `assets/og-fonts/` and subsetting tools to `tools/font-subset/`, preventing ~16 MB of non-runtime assets from being copied into `dist/fonts/` (#67).
+- Gate capped `#post-content` fade-in animations (first 7 blocks) to soft navigations (`html[data-soft-nav]`) so cold loads paint immediately at `opacity: 1` with no LCP animation delay (#68).
+- Compute reading time synchronously from raw Markdown entry bodies (`src/utils/reading-time.ts`) in listing/taxonomy helpers without invoking full Astro `render()` (#70).
+- Memoize feed generation per locale across RSS and Atom and parallelize per-post feed rendering while preserving deterministic item order (#65).
+- Replace the wildcard `import.meta.glob('/content/posts/**/*.{jpeg,jpg,png,gif,webp}')` in `src/utils/feed.ts` with a referenced-only `virtual:retypeset/feed-images` module (`src/utils/feed-images.ts`) with dev-server invalidation and path-traversal/symlink guards (#69).
+- Scope non-passive `wheel` listeners to `.gallery-container` elements via `AbortController` with `astro:before-swap` cleanup instead of registering a document-level scroll-blocking listener (#62).
+- Batch `ImageZoom` image dimension reads before DOM trigger wrapping to eliminate per-image layout thrashing on multi-image posts (#66).
 
 ### SEO & Feeds
 
 - Compute `noindex` (`noindexProp || shouldNoindex(...)`) before `omitHreflang` in `src/layouts/Head.astro` so auto-noindexed routes (`/search`, paginated pages, `/tags/<tag>`, `/categories/<cat>`) consistently omit `hreflang`, `x-default`, and `og:locale:alternate` while keeping `noindex, follow`, `og:locale`, and self-referencing `canonical` (#56).
 - Add localized paginated homepage titles (`${posts} - ${page}`) for page 2+ in `src/pages/[...lang]/[...page].astro` to eliminate duplicate homepage `<title>` tags (#56).
+- Derive deterministic feed-level `updated` / `lastBuildDate` timestamps from the newest post `updated ?? published` date and inject canonical BCP-47 `xml:lang` onto Atom `<feed>` elements (#61).
 
 ### Accessibility
 
+- Add `rehypeDemoteHeadings` (`src/plugins/rehype-demote-headings.mjs`) before `rehypeSlug` to prevent duplicate `<h1>` elements on non-about articles while keeping TOC depth normalization intact (#63).
+- Localize visible pagination labels (`Previous`/`Next`, `上一页`/`下一页`, `前のページ`/`次のページ`) in `src/components/Pagination.astro` and `src/i18n/ui.ts` to match accessible names (WCAG 2.2 SC 2.5.3 Label in Name) (#64).
 - Migrate muted text, code line numbers, TOC labels, and Twikoo/Waline placeholders to the semantic `c-muted` token and enforce WCAG 2.2 AA (`>= 4.5:1`) via a static foreground-alpha regression guard in `tests/contrast-tokens.node.ts` (#57).
 - Enforce `>= 24px` (`min-h-6`) TOC link target heights (WCAG 2.2 SC 2.5.8), mark hidden floating reading controls `inert` and `hidden` across scroll and `1280px` breakpoints, manage floating drawer open/close focus restoration, and respect `prefers-reduced-motion` / `.reduce-motion` (#54).
 - Centralize a debounced `sr-only` `role="status"` `aria-live="polite"` region inside `src/utils/pagefind.ts` with transient-loading filtering, rAF re-announcement for identical counts, and View Transitions cleanup (`astro:before-swap`) (#55).
