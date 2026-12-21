@@ -21,10 +21,10 @@ const SubtitleTag = 'div'
 
 <header
   class:list={[
-    // Mobile: compact single-row top header leaving right space for the
-    // action buttons row without overlapping it in bounding-box terms.
+    // Mobile: row 1 of the grid rail (Header left, buttons right); the grid
+    // column shrinks to the real button count instead of a fixed margin.
     // Desktop: flow child of the fixed right-rail wrapper.
-    'mb-2.5 mr-28 lg:(mb-10.5 mr-0) cjk:tracking-wide',
+    'max-lg:(col-start-1 row-start-1 m-0 min-w-0) max-[359px]:tracking-normal! cjk:tracking-wide lg:mb-10.5',
   ]}
 >
   <TitleTag

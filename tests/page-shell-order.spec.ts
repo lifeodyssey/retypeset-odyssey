@@ -20,6 +20,21 @@ const SHORT_VIEWPORTS = [
   { label: 'short-xl-1280x640', width: 1280, height: 640 },
 ] as const
 
+const RAIL_CONTROL_VIEWPORTS = [
+  { label: 'desktop-lg-1024x768', width: 1024, height: 768 },
+  { label: 'short-lg-1024x600', width: 1024, height: 600, compact: true },
+  { label: 'short-xl-1280x640', width: 1280, height: 640, compact: true },
+  { label: 'desktop-1440x900', width: 1440, height: 900 },
+] as const
+
+const MOBILE_NAV_VIEWPORTS = [
+  { label: 'mobile-320-post', width: 320, height: 568, route: 'content' },
+  { label: 'mobile-320-timeline', width: 320, height: 568, route: 'timeline' },
+  { label: 'mobile-375-post', width: 375, height: 812, route: 'content' },
+  { label: 'mobile-390-post', width: 390, height: 844, route: 'content' },
+  { label: 'mobile-390-timeline', width: 390, height: 844, route: 'timeline' },
+] as const
+
 // 200% browser zoom on a 1440x900 window halves the CSS viewport to 720x450.
 const ZOOM_VIEWPORT = { label: 'zoom-200-1440x900-as-720x450', width: 720, height: 450 } as const
 
@@ -305,6 +320,181 @@ test.describe('Semantic footer order, fixed right rail, and responsive layout', 
     }
   })
 
+  test('desktop rail nav links and action controls are unclipped and hit-testable', async ({ page }) => {
+    for (const vp of RAIL_CONTROL_VIEWPORTS) {
+      for (const route of ['content', 'timeline'] as const) {
+        await page.setViewportSize({ width: vp.width, height: vp.height })
+        if (route === 'timeline') {
+          await page.goto(`${BASE_URL}/timeline`, { waitUntil: 'networkidle' })
+        }
+        else {
+          await openContentPage(page)
+        }
+
+        const audit = await page.evaluate(() => {
+          const rail = document.querySelector('.site-rail') as HTMLElement | null
+          const footer = document.querySelector('body > footer')
+          if (!rail || !footer) {
+            return null
+          }
+          const footerRect = footer.getBoundingClientRect()
+          const railRect = rail.getBoundingClientRect()
+
+          const clippedRect = (el: Element) => {
+            const rect = el.getBoundingClientRect()
+            let left = Math.max(rect.left, 0)
+            let top = Math.max(rect.top, 0)
+            let right = Math.min(rect.right, window.innerWidth)
+            let bottom = Math.min(rect.bottom, window.innerHeight)
+            let parent = el.parentElement
+            while (parent) {
+              const style = getComputedStyle(parent)
+              if (/auto|scroll|hidden|clip/.test(`${style.overflowX} ${style.overflowY}`)) {
+                const parentRect = parent.getBoundingClientRect()
+                left = Math.max(left, parentRect.left)
+                top = Math.max(top, parentRect.top)
+                right = Math.min(right, parentRect.right)
+                bottom = Math.min(bottom, parentRect.bottom)
+              }
+              parent = parent.parentElement
+            }
+            return { left, top, right, bottom, width: right - left, height: bottom - top }
+          }
+
+          const inspect = (el: Element) => {
+            const raw = el.getBoundingClientRect()
+            const clipped = clippedRect(el)
+            const cx = raw.left + raw.width / 2
+            const cy = raw.top + raw.height / 2
+            const hitEl = document.elementFromPoint(cx, cy)
+            const hit = Boolean(hitEl && (hitEl === el || el.contains(hitEl) || hitEl.closest('a, button') === el))
+            const isClipped = clipped.left > raw.left + 0.5
+              || clipped.top > raw.top + 0.5
+              || clipped.right < raw.right - 0.5
+              || clipped.bottom < raw.bottom - 0.5
+              || clipped.width < raw.width - 0.5
+              || clipped.height < raw.height - 0.5
+            const overlapsFooter = raw.left < footerRect.right - 0.5
+              && raw.right > footerRect.left + 0.5
+              && raw.top < footerRect.bottom - 0.5
+              && raw.bottom > footerRect.top + 0.5
+            return {
+              text: el.getAttribute('aria-label') || el.id || el.textContent?.trim() || el.tagName,
+              clipped: isClipped,
+              hit,
+              overlapsFooter,
+            }
+          }
+
+          const navLinks = Array.from(rail.querySelectorAll('nav li a'))
+          const controls = Array.from(rail.querySelectorAll('.shell-actions button, .shell-actions a'))
+          return {
+            navCount: navLinks.length,
+            nav: navLinks.map(inspect),
+            controls: controls.map(inspect),
+            railScrollHeight: rail.scrollHeight,
+            railClientHeight: rail.clientHeight,
+            railBottom: railRect.bottom,
+            footerTop: footerRect.top,
+          }
+        })
+
+        expect(audit, `rail audit at ${vp.label} (${route})`).not.toBeNull()
+        expect(audit!.navCount, `nav link count at ${vp.label} (${route})`).toBeGreaterThanOrEqual(7)
+        expect(audit!.nav.filter(item => item.clipped), `clipped nav links at ${vp.label} (${route})`).toEqual([])
+        expect(audit!.nav.filter(item => !item.hit), `unhittable nav links at ${vp.label} (${route})`).toEqual([])
+        expect(audit!.nav.filter(item => item.overlapsFooter), `nav links under footer at ${vp.label} (${route})`).toEqual([])
+        expect(audit!.controls.length, `action control count at ${vp.label} (${route})`).toBeGreaterThanOrEqual(2)
+        expect(audit!.controls.filter(item => item.clipped), `clipped action controls at ${vp.label} (${route})`).toEqual([])
+        expect(audit!.controls.filter(item => !item.hit), `unhittable action controls at ${vp.label} (${route})`).toEqual([])
+        expect(audit!.controls.filter(item => item.overlapsFooter), `action controls under footer at ${vp.label} (${route})`).toEqual([])
+        if (route === 'timeline') {
+          expect(audit!.controls.length, `3-button timeline rail at ${vp.label}`).toBe(3)
+        }
+        expect(audit!.railBottom, `rail bottom above footer at ${vp.label} (${route})`).toBeLessThanOrEqual(audit!.footerTop + 0.5)
+        if ('compact' in vp && vp.compact) {
+          expect(audit!.railScrollHeight, `short rail fits without scrolling at ${vp.label} (${route})`).toBeLessThanOrEqual(audit!.railClientHeight + 1)
+        }
+      }
+    }
+  })
+
+  test('mobile 320/375/390 show all nav links, single-line title, and unclipped action controls', async ({ page }) => {
+    for (const vp of MOBILE_NAV_VIEWPORTS) {
+      await page.setViewportSize({ width: vp.width, height: vp.height })
+      if (vp.route === 'timeline') {
+        await page.goto(`${BASE_URL}/timeline`, { waitUntil: 'networkidle' })
+      }
+      else {
+        await openContentPage(page)
+      }
+
+      const audit = await page.evaluate(() => {
+        const rail = document.querySelector('.site-rail')
+        const nav = rail?.querySelector('nav')
+        const title = document.querySelector('#site-title-link')
+        const actions = rail?.querySelector('.shell-actions')
+        const header = rail?.querySelector('header')
+        if (!rail || !nav || !title || !actions || !header) {
+          return null
+        }
+        const navRect = nav.getBoundingClientRect()
+        const actionsRect = actions.getBoundingClientRect()
+        const titleRect = title.getBoundingClientRect()
+        const headerRect = header.getBoundingClientRect()
+        const links = Array.from(nav.querySelectorAll('li a')).map((el) => {
+          const raw = el.getBoundingClientRect()
+          const hitEl = document.elementFromPoint(raw.left + raw.width / 2, raw.top + raw.height / 2)
+          return {
+            text: el.textContent?.trim() ?? '',
+            clipped: raw.left < navRect.left - 0.5 || raw.right > navRect.right + 0.5 || raw.top < navRect.top - 0.5 || raw.bottom > navRect.bottom + 0.5 || raw.left < -0.5 || raw.right > window.innerWidth + 0.5,
+            hit: Boolean(hitEl && (hitEl === el || el.contains(hitEl) || hitEl.closest('a') === el)),
+          }
+        })
+        const controls = Array.from(actions.querySelectorAll('button, a')).map((el) => {
+          const raw = el.getBoundingClientRect()
+          const hitEl = document.elementFromPoint(raw.left + raw.width / 2, raw.top + raw.height / 2)
+          return {
+            id: el.id,
+            clipped: raw.left < 0 || raw.right > window.innerWidth || raw.top < 0 || raw.bottom > window.innerHeight,
+            hit: Boolean(hitEl && (hitEl === el || el.contains(hitEl) || hitEl.closest('a, button') === el)),
+          }
+        })
+        const overlaps = (a: DOMRect, b: DOMRect) =>
+          a.left < b.right - 0.5 && a.right > b.left + 0.5 && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5
+        return {
+          navCount: links.length,
+          navLinks: links,
+          navScrollable: nav.scrollWidth > nav.clientWidth + 1,
+          titleLineCount: title.getClientRects().length,
+          titleWidth: titleRect.width,
+          titleRight: titleRect.right,
+          actionsLeft: actionsRect.left,
+          headerOverlapsActions: overlaps(headerRect, actionsRect),
+          controls,
+        }
+      })
+
+      expect(audit, `mobile audit at ${vp.label}`).not.toBeNull()
+      expect(audit!.navCount, `nav link count at ${vp.label}`).toBe(7)
+      expect(audit!.navScrollable, `nav needs no hidden horizontal scroll at ${vp.label}`).toBe(false)
+      expect(audit!.navLinks.filter(item => item.clipped), `clipped nav links at ${vp.label}`).toEqual([])
+      expect(audit!.navLinks.filter(item => !item.hit), `unhittable nav links at ${vp.label}`).toEqual([])
+      expect(audit!.titleLineCount, `site title is single-line at ${vp.label}`).toBe(1)
+      expect(audit!.titleWidth, `site title keeps full width at ${vp.label}`).toBeGreaterThanOrEqual(140)
+      expect(audit!.headerOverlapsActions, `header overlaps actions at ${vp.label}`).toBe(false)
+      expect(audit!.titleRight, `title clears action buttons at ${vp.label}`).toBeLessThanOrEqual(audit!.actionsLeft)
+      if (vp.route === 'timeline') {
+        expect(audit!.controls.length, `action count at ${vp.label}`).toBe(3)
+      }
+      else {
+        expect(audit!.controls.length, `action count at ${vp.label}`).toBeGreaterThanOrEqual(2)
+      }
+      expect(audit!.controls.filter(item => item.clipped), `clipped action controls at ${vp.label}`).toEqual([])
+      expect(audit!.controls.filter(item => !item.hit), `unhittable action controls at ${vp.label}`).toEqual([])
+    }
+  })
+
   for (const vp of [...VIEWPORTS, ...SHORT_VIEWPORTS, ZOOM_VIEWPORT]) {
     test(`no overlap and no horizontal overflow at ${vp.label}`, async ({ page }) => {
       await page.setViewportSize({ width: vp.width, height: vp.height })
@@ -370,31 +560,28 @@ test.describe('Semantic footer order, fixed right rail, and responsive layout', 
       }
 
       if (vp.width >= 1024 && vp.height < 700) {
-        const overflowInfo = await page.evaluate(() => {
-          const rail = document.querySelector('body > div') as HTMLElement | null
+        const shortInfo = await page.evaluate(() => {
+          const rail = document.querySelector('.site-rail') as HTMLElement | null
           const footer = document.querySelector('body > footer')
           if (!rail || !footer) {
             return null
           }
           const footerTop = footer.getBoundingClientRect().top
           const railRect = rail.getBoundingClientRect()
-          rail.scrollTop = rail.scrollHeight
           const actionsRect = document.querySelector('.shell-actions')!.getBoundingClientRect()
           return {
-            railScrollable: rail.scrollHeight > rail.clientHeight,
-            railScrollTop: rail.scrollTop,
+            railFits: rail.scrollHeight <= rail.clientHeight + 1,
             railBottom: railRect.bottom,
             footerTop,
             actionsTop: actionsRect.top,
             actionsBottom: actionsRect.bottom,
           }
         })
-        expect(overflowInfo, `short rail info at ${vp.label}`).not.toBeNull()
-        expect(overflowInfo!.railScrollable, `rail scrolls on short viewport at ${vp.label}`).toBe(true)
-        expect(overflowInfo!.railScrollTop, `rail scrolls to bottom at ${vp.label}`).toBeGreaterThan(0)
-        expect(overflowInfo!.railBottom, `rail stops at footer top at ${vp.label}`).toBeLessThanOrEqual(overflowInfo!.footerTop + 0.75)
-        expect(overflowInfo!.actionsTop, `actions reachable above footer at ${vp.label}`).toBeGreaterThan(0)
-        expect(overflowInfo!.actionsBottom, `actions stay above footer at ${vp.label}`).toBeLessThanOrEqual(overflowInfo!.footerTop + 0.75)
+        expect(shortInfo, `short rail info at ${vp.label}`).not.toBeNull()
+        expect(shortInfo!.railFits, `rail fits on short viewport at ${vp.label}`).toBe(true)
+        expect(shortInfo!.railBottom, `rail stops at footer top at ${vp.label}`).toBeLessThanOrEqual(shortInfo!.footerTop + 0.75)
+        expect(shortInfo!.actionsTop, `actions visible above footer at ${vp.label}`).toBeGreaterThan(0)
+        expect(shortInfo!.actionsBottom, `actions stay above footer at ${vp.label}`).toBeLessThanOrEqual(shortInfo!.footerTop + 0.75)
       }
     })
   }
