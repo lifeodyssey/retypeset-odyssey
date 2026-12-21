@@ -1,8 +1,9 @@
-import type { APIContext, ImageMetadata } from 'astro'
+import type { APIContext } from 'astro'
 import type { Language } from '@/i18n/config'
 import { getImage } from 'astro:assets'
 import { Feed } from 'feed'
 import { parse } from 'node-html-parser'
+import { feedImages } from 'virtual:retypeset/feed-images'
 import { base, defaultLocale, themeConfig } from '@/config'
 import { getPostPath } from '@/i18n/path'
 import { ui } from '@/i18n/ui'
@@ -15,11 +16,6 @@ const { title, description, i18nTitle, url, author } = themeConfig.site
 const { follow } = themeConfig.seo ?? {}
 
 // >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-// Dynamically import all images from /content/posts
-const imagesGlob = import.meta.glob<{ default: ImageMetadata }>(
-  '/content/posts/**/*.{jpeg,jpg,png,gif,webp}',
-)
-
 /**
  * Converts relative image paths to absolute URLs
  *
@@ -31,7 +27,7 @@ async function _getAbsoluteImageUrl(srcPath: string, baseUrl: string) {
   // Remove relative path prefixes (../ and ./) from image source path
   const prefixRemoved = srcPath.replace(/^(?:\.\.\/)+|^\.\//, '')
   const absolutePath = `/content/posts/${prefixRemoved}`
-  const imageImporter = imagesGlob[absolutePath]
+  const imageImporter = feedImages[absolutePath]
 
   if (!imageImporter) {
     return null

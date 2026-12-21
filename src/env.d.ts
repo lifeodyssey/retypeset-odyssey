@@ -23,3 +23,7 @@ interface PagefindUIInstance {
 }
 
 declare const PagefindUI: PagefindUIConstructor
+
+declare module 'virtual:retypeset/feed-images' {
+  export const feedImages: Record<string, () => Promise<{ default: import('astro').ImageMetadata }>>
+}
