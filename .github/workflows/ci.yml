@@ -120,5 +120,8 @@ jobs:
       - name: Test layout landmarks and build-time scrollable regions
         run: pnpm test:layout-semantics
 
+      - name: Test scoped gallery wheel listeners
+        run: pnpm test:gallery-wheel
+
       - name: Test production HTML audit fixes
         run: pnpm test:audit-fixes
