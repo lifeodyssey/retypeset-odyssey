@@ -120,6 +120,8 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
     <div
       id="floating-reading-controls"
       class="pointer-events-none fixed bottom-5 right-4 z-40 flex flex-col translate-y-2 items-end gap-2 op-0 transition-all duration-200 xl:hidden"
+      inert
+      hidden
     >
       <div
         id="floating-toc-panel"
@@ -151,7 +153,7 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
               >
                 <a
                   href={`#${heading.slug}`}
-                  class="no-heti floating-toc-link block py-0.5 text-3.3 c-secondary/85 leading-snug no-underline transition-colors hover:c-primary"
+                  class="no-heti floating-toc-link min-h-6 flex items-center py-1 text-3.3 c-secondary/85 leading-snug no-underline transition-colors hover:c-primary"
                 >
                   {heading.text}
                 </a>
@@ -196,14 +198,14 @@ const normalizedHeadings = filteredHeadings.map(heading => ({
   transform: rotate(180deg);
 }
 #toc-links-list {
-  --at-apply: 'mb-2.5 mt-0.5 list-none pl-0 xl:(mb-1 mt-1 space-y-1.2) space-y-1.2';
+  --at-apply: 'mb-2.5 mt-0.5 list-none pl-0 xl:(mb-1 mt-1 space-y-0.5) space-y-0.5';
   scroll-target-group: auto;
 }
 a:target-current {
   --at-apply: 'xl:(c-primary font-medium)';
 }
 .toc-links-h2, .toc-links-h3, .toc-links-h4, .toc-links-h5, .toc-links-h6 {
-  --at-apply: 'block text-balance text-sm leading-snug font-normal no-underline after:bottom-0.15em xl:(text-3.2 c-secondary/75 hover:c-primary hover:font-medium)';
+  --at-apply: 'min-h-6 flex items-center py-0.75 text-balance text-sm leading-snug font-normal no-underline after:bottom-0.15em xl:(text-3.2 c-secondary/75 hover:c-primary hover:font-medium)';
   transition: color 0.15s ease-out, font-weight 0.15s ease-out;
 }
 
@@ -239,11 +241,18 @@ a:target-current {
   --at-apply: 'overflow-hidden';
 }
 
+#floating-reading-controls[hidden] {
+  display: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   #toc-accordion-wrapper {
     transition: none;
   }
   #toc-chevron {
+    transition: none;
+  }
+  #floating-reading-controls {
     transition: none;
   }
 }
@@ -276,8 +285,35 @@ function handleTocToggleClick() {
   setTocOpen(!isExpanded)
 }
 
+function prefersReducedMotion(): boolean {
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    || document.documentElement.classList.contains('reduce-motion')
+}
+
 function handleBreakpointChange(event: MediaQueryListEvent) {
   setTocOpen(event.matches)
+  syncFloatingReadingControls()
+}
+
+// Toggle floating reading controls visibility on < xl
+function syncFloatingReadingControls() {
+  const controls = document.getElementById('floating-reading-controls')
+  if (!controls) {
+    return
+  }
+
+  const show = !isXl.matches && window.scrollY > 260
+  controls.inert = !show
+  controls.hidden = !show
+  controls.classList.toggle('op-100', show)
+  controls.classList.toggle('op-0', !show)
+  controls.classList.toggle('translate-y-0', show)
+  controls.classList.toggle('translate-y-2', !show)
+  controls.classList.toggle('pointer-events-auto', show)
+  controls.classList.toggle('pointer-events-none', !show)
+  if (!show) {
+    closeFloatingToc(false)
+  }
 }
 
 // Find and scroll to the active link on xl+
@@ -286,25 +322,12 @@ function scrollToActiveLink() {
   if (tocList && isXl.matches && CSS.supports('selector(:target-current)')) {
     const activeLink = tocList.querySelector('a:target-current')
     if (activeLink && activeLink !== lastLink) {
-      activeLink.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      activeLink.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' })
       lastLink = activeLink
     }
   }
 
-  // Toggle floating reading controls visibility on < xl
-  const controls = document.getElementById('floating-reading-controls')
-  if (controls) {
-    const show = !isXl.matches && window.scrollY > 260
-    controls.classList.toggle('op-100', show)
-    controls.classList.toggle('op-0', !show)
-    controls.classList.toggle('translate-y-0', show)
-    controls.classList.toggle('translate-y-2', !show)
-    controls.classList.toggle('pointer-events-auto', show)
-    controls.classList.toggle('pointer-events-none', !show)
-    if (!show) {
-      closeFloatingToc()
-    }
-  }
+  syncFloatingReadingControls()
 
   ticking = false
 }
@@ -316,14 +339,27 @@ function handleScroll() {
   }
 }
 
-function closeFloatingToc() {
+function closeFloatingToc(restoreFocus = false) {
+  const controls = document.getElementById('floating-reading-controls')
   const panel = document.getElementById('floating-toc-panel')
   const trigger = document.getElementById('floating-toc-trigger')
-  if (panel && !panel.classList.contains('hidden')) {
+  const wasOpen = Boolean(panel && !panel.classList.contains('hidden'))
+
+  if (panel && wasOpen) {
     panel.classList.add('hidden')
   }
   if (trigger) {
     trigger.setAttribute('aria-expanded', 'false')
+  }
+  if (
+    restoreFocus
+    && wasOpen
+    && trigger instanceof HTMLElement
+    && controls instanceof HTMLElement
+    && !controls.hidden
+    && !controls.inert
+  ) {
+    trigger.focus()
   }
 }
 
@@ -336,6 +372,10 @@ function toggleFloatingToc() {
   const willOpen = panel.classList.contains('hidden')
   panel.classList.toggle('hidden', !willOpen)
   trigger.setAttribute('aria-expanded', String(willOpen))
+  if (willOpen) {
+    const closeBtn = document.getElementById('floating-toc-close')
+    closeBtn?.focus()
+  }
 }
 
 function handleFloatingClick(e: MouseEvent) {
@@ -348,23 +388,27 @@ function handleFloatingClick(e: MouseEvent) {
     toggleFloatingToc()
     return
   }
-  if (target.closest('#floating-toc-close') || target.closest('.floating-toc-link')) {
-    closeFloatingToc()
+  if (target.closest('#floating-toc-close')) {
+    closeFloatingToc(true)
+    return
+  }
+  if (target.closest('.floating-toc-link')) {
+    closeFloatingToc(false)
     return
   }
   if (target.closest('#floating-top-trigger')) {
-    closeFloatingToc()
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    closeFloatingToc(false)
+    window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
     return
   }
   if (!target.closest('#floating-toc-panel')) {
-    closeFloatingToc()
+    closeFloatingToc(false)
   }
 }
 
 function handleFloatingKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape') {
-    closeFloatingToc()
+    closeFloatingToc(true)
   }
 }
 
