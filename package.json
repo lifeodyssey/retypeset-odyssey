@@ -64,6 +64,7 @@
     "test:giscus-theme": "tsx --test tests/giscus-theme.node.ts",
     "test:footer-output": "tsx --test tests/footer-output.node.ts",
     "test:llms": "tsx --test tests/llms.node.ts",
+    "test:feed": "tsx --test tests/feed.node.ts",
     "test:llms-output": "tsx --test tests/llms-output.node.ts",
     "test:directives": "tsx --test tests/directives-security.node.ts",
     "test:contrast-tokens": "tsx --test tests/contrast-tokens.node.ts",
