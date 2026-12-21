@@ -28,6 +28,7 @@
   "files": [
     "src",
     "public",
+    "assets/og-fonts",
     "patches",
     "scripts",
     "integration.ts",

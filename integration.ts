@@ -188,6 +188,7 @@ export const defaultLocale = ${JSON.stringify(defaultLocale)}
 export const moreLocales = ${moreLocalesJson}
 export const allLocales = ${allLocalesJson}
 export const ogCacheDir = ${JSON.stringify(resolvedOgCacheDir)}
+export const themeRoot = ${JSON.stringify(resolvePath(themePath('.')))}
 export const POSTS_PER_PAGE = 7
 export const NOTES_PER_PAGE = 7
 export const JOURNALS_PER_PAGE = 7

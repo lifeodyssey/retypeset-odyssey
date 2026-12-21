@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import process from 'node:process'
 import { OGImageRoute } from 'astro-og-canvas'
 import { getCollection } from 'astro:content'
-import { ogCacheDir as configuredOgCacheDir, themeConfig } from '@/config'
+import { ogCacheDir as configuredOgCacheDir, themeRoot as configuredThemeRoot, themeConfig } from '@/config'
 import { getJournalDescription, getNoteDescription, getPostDescription } from '@/utils/description'
 import {
   createFileHashCache,
@@ -16,20 +16,22 @@ import {
   writeCachedOgImage,
 } from '@/utils/og-cache'
 
-// Resolve font paths from the theme package's installed location.
-// Use createRequire so it works whether the theme is the project root (./public/fonts)
-// or installed under node_modules/retypeset-odyssey/public/fonts.
+// Resolve font paths from the theme package root (provided by the integration's
+// virtual config, with createRequire and cwd fallbacks). Works in installed-package
+// mode, relative-import consumer fixtures, and standalone mode.
 const themeRequire = createRequire(import.meta.url)
-let themeRoot: string
-try {
-  themeRoot = dirname(themeRequire.resolve('retypeset-odyssey/package.json'))
+let themeRoot = configuredThemeRoot
+if (!themeRoot) {
+  try {
+    themeRoot = dirname(themeRequire.resolve('retypeset-odyssey/package.json'))
+  }
+  catch {
+    // Fallback: theme IS the project root (template/standalone use case)
+    themeRoot = process.cwd()
+  }
 }
-catch {
-  // Fallback: theme IS the project root (template/standalone use case)
-  themeRoot = process.cwd()
-}
-const FONT_BOLD = join(themeRoot, 'public/fonts/NotoSansSC-Bold.otf')
-const FONT_REGULAR = join(themeRoot, 'public/fonts/NotoSansSC-Regular.otf')
+const FONT_BOLD = join(themeRoot, 'assets/og-fonts/NotoSansSC-Bold.otf')
+const FONT_REGULAR = join(themeRoot, 'assets/og-fonts/NotoSansSC-Regular.otf')
 const OG_LOGO = join(themeRoot, 'public/icons/og-logo.png')
 
 // eslint-disable-next-line antfu/no-top-level-await
