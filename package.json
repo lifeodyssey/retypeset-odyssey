@@ -70,6 +70,7 @@
     "test:ui-polish": "tsx --test tests/ui-polish.node.ts",
     "test:og": "tsx --test tests/og.node.ts",
     "test:description": "tsx --test tests/description.node.ts",
+    "test:feed": "tsx --test tests/feed.node.ts",
     "test:image-processor": "tsx --test tests/image-processor.node.ts",
     "test:taxonomy": "tsx --test tests/taxonomy-index.node.ts",
     "test:hreflang-sitemap": "tsx --test tests/hreflang-sitemap.node.ts",

@@ -57,6 +57,9 @@ jobs:
       - name: Test excerpt description sanitizer
         run: pnpm test:description
 
+      - name: Test memoized feed generation and parallel post rendering
+        run: pnpm test:feed
+
       - name: Test Markdown image loading attributes
         run: pnpm test:image-processor
 
