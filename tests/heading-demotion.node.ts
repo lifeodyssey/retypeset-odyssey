@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { unified } from '@astrojs/markdown-remark'
+import { satteri } from '@astrojs/markdown-satteri'
 import { parse } from 'node-html-parser'
-import rehypeSlug from 'rehype-slug'
 import { isAboutContentFile, rehypeDemoteHeadings } from '../src/plugins/rehype-demote-headings.mjs'
-import { rehypeHeadingAnchor } from '../src/plugins/rehype-heading-anchor.mjs'
+import { satteriDemoteHeadings } from '../src/plugins/satteri-demote-headings.mjs'
+import { satteriHeadingAnchor } from '../src/plugins/satteri-heading-anchor.mjs'
 
 async function renderMarkdown(markdown: string, fileURL?: string) {
-  const factory = unified({
-    rehypePlugins: [
-      rehypeDemoteHeadings,
-      rehypeSlug,
-      [rehypeHeadingAnchor, { defaultLocale: 'en' }],
+  const factory = satteri({
+    hastPlugins: [
+      satteriDemoteHeadings(),
+      satteriHeadingAnchor({ defaultLocale: 'en' }),
     ],
   })
   const renderer = await factory.createRenderer({})

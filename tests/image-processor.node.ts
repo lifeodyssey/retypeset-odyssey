@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { unified } from '@astrojs/markdown-remark'
+import { satteri } from '@astrojs/markdown-satteri'
 import { parse } from 'node-html-parser'
-import remarkDirective from 'remark-directive'
 import { rehypeImageProcessor } from '../src/plugins/rehype-image-processor.mjs'
-import { remarkContainerDirectives } from '../src/plugins/remark-container-directives.mjs'
+import { satteriContainerDirectives } from '../src/plugins/satteri-container-directives.mjs'
+import { satteriImageProcessor } from '../src/plugins/satteri-image-processor.mjs'
 
 async function renderMarkdown(markdown: string) {
-  const factory = unified({
-    remarkPlugins: [remarkDirective, remarkContainerDirectives],
-    rehypePlugins: [rehypeImageProcessor],
+  const factory = satteri({
+    features: { directive: true },
+    mdastPlugins: [satteriContainerDirectives()],
+    hastPlugins: [satteriImageProcessor()],
   })
   const renderer = await factory.createRenderer({})
   const result = await renderer.render(markdown)

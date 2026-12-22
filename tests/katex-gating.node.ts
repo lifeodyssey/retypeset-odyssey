@@ -5,11 +5,10 @@ import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
-import { createMarkdownProcessor } from '@astrojs/markdown-remark'
+import { satteri } from '@astrojs/markdown-satteri'
 import { parse } from 'node-html-parser'
-import rehypeKatex from 'rehype-katex'
-import remarkMath from 'remark-math'
-import { remarkHasMath } from '../src/plugins/remark-has-math.mjs'
+import { satteriHasMath } from '../src/plugins/satteri-has-math.mjs'
+import { satteriKatex } from '../src/plugins/satteri-katex.mjs'
 
 const execFileAsync = promisify(execFile)
 const REPO_ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)))
@@ -39,10 +38,14 @@ function hasKatexStylesheet(html: ReturnType<typeof parse>): boolean {
   return noscripts.some(ns => /katex\.min\.[^/]+\.css/.test(ns.innerHTML))
 }
 
-test('remarkHasMath detects inline, display, and fenced math without false positives', async () => {
-  const processor = await createMarkdownProcessor({
-    remarkPlugins: [remarkMath, remarkHasMath],
-    rehypePlugins: [rehypeKatex],
+test('satteriHasMath detects inline, display, and fenced math without false positives', async () => {
+  const factory = satteri({
+    features: { math: true },
+    mdastPlugins: [satteriHasMath()],
+    hastPlugins: [satteriKatex()],
+  })
+  const processor = await factory.createRenderer({
+    syntaxHighlight: { type: 'shiki', excludeLangs: ['mermaid', 'math'] },
   })
 
   const cases = [

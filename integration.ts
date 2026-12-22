@@ -2,31 +2,28 @@ import type { AstroConfig, AstroIntegration } from 'astro'
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, relative as relativePath, resolve as resolvePath } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { unified } from '@astrojs/markdown-remark'
+import { satteri } from '@astrojs/markdown-satteri'
 import mdx from '@astrojs/mdx'
 import partytown from '@astrojs/partytown'
 import sitemap from '@astrojs/sitemap'
 import pagefind from 'astro-pagefind'
-import rehypeKatex from 'rehype-katex'
-import rehypeMermaid from 'rehype-mermaid'
-import rehypeSlug from 'rehype-slug'
-import remarkDirective from 'remark-directive'
-import remarkMath from 'remark-math'
 import UnoCSS from 'unocss/astro'
 import yaml from 'yaml'
 import { discoverCollections } from './discover-collections'
 import { ThemeConfigSchema } from './src/config-schema'
 import { langMap, toHreflang } from './src/i18n/config'
-import { rehypeCodeCopyButton } from './src/plugins/rehype-code-copy-button.mjs'
-import { rehypeDemoteHeadings } from './src/plugins/rehype-demote-headings.mjs'
-import { rehypeExternalLinks } from './src/plugins/rehype-external-links.mjs'
-import { rehypeHeadingAnchor } from './src/plugins/rehype-heading-anchor.mjs'
-import { rehypeImageProcessor } from './src/plugins/rehype-image-processor.mjs'
-import { rehypeScrollableRegions } from './src/plugins/rehype-scrollable-regions.mjs'
-import { remarkContainerDirectives } from './src/plugins/remark-container-directives.mjs'
-import { remarkHasMath } from './src/plugins/remark-has-math.mjs'
-import { remarkLeafDirectives } from './src/plugins/remark-leaf-directives.mjs'
-import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs'
+import { satteriCodeCopyButton } from './src/plugins/satteri-code-copy-button.mjs'
+import { satteriContainerDirectives } from './src/plugins/satteri-container-directives.mjs'
+import { satteriDemoteHeadings } from './src/plugins/satteri-demote-headings.mjs'
+import { satteriExternalLinks } from './src/plugins/satteri-external-links.mjs'
+import { satteriHasMath } from './src/plugins/satteri-has-math.mjs'
+import { satteriHeadingAnchor } from './src/plugins/satteri-heading-anchor.mjs'
+import { satteriImageProcessor } from './src/plugins/satteri-image-processor.mjs'
+import { satteriKatex } from './src/plugins/satteri-katex.mjs'
+import { satteriLeafDirectives } from './src/plugins/satteri-leaf-directives.mjs'
+import { satteriMermaid } from './src/plugins/satteri-mermaid.mjs'
+import { satteriReadingTime } from './src/plugins/satteri-reading-time.mjs'
+import { satteriScrollableRegions } from './src/plugins/satteri-scrollable-regions.mjs'
 import { generateFeedImagesVirtualModule } from './src/utils/feed-images'
 import { addXDefaultSitemapLink, shouldIncludeInSitemap } from './src/utils/sitemap'
 import { buildLastmodMap } from './src/utils/sitemap-lastmod'
@@ -472,30 +469,31 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
             pagefind(),
           ],
           markdown: {
-            processor: unified({
-              remarkPlugins: [
-                remarkDirective,
-                remarkMath,
-                remarkHasMath,
-                remarkContainerDirectives,
-                remarkLeafDirectives,
-                remarkReadingTime,
+            processor: satteri({
+              features: {
+                directive: true,
+                math: true,
+              },
+              mdastPlugins: [
+                satteriHasMath(),
+                satteriContainerDirectives(),
+                satteriLeafDirectives(),
+                satteriReadingTime(),
               ],
-              rehypePlugins: [
-                rehypeKatex,
-                [rehypeMermaid, { strategy: 'pre-mermaid' }],
-                rehypeDemoteHeadings,
-                rehypeSlug,
-                [rehypeHeadingAnchor, { defaultLocale }],
-                rehypeImageProcessor,
-                rehypeExternalLinks,
-                [rehypeCodeCopyButton, { defaultLocale }],
-                rehypeScrollableRegions,
+              hastPlugins: [
+                satteriKatex(),
+                satteriMermaid(),
+                satteriDemoteHeadings(),
+                satteriHeadingAnchor({ defaultLocale }),
+                satteriImageProcessor(),
+                satteriExternalLinks(),
+                satteriCodeCopyButton({ defaultLocale }),
+                satteriScrollableRegions(),
               ],
             }),
             syntaxHighlight: {
               type: 'shiki',
-              excludeLangs: ['mermaid'],
+              excludeLangs: ['mermaid', 'math'],
             },
             shikiConfig: {
               themes: {
