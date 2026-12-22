@@ -75,7 +75,7 @@ const wordCount = typeof remarkPluginFrontmatter.words === 'number' && remarkPlu
     articleSection,
   }}
 >
-  <article class="heti">
+  <article class="heti" data-pagefind-body>
     <div class="relative">
       <BackButton />
       <h1 class="post-title">
@@ -105,7 +105,7 @@ const wordCount = typeof remarkPluginFrontmatter.words === 'number' && remarkPlu
 
     <div id="post-content">
       <Content />
-      <div id="post-copyright" />
+      <div id="post-copyright" data-pagefind-ignore />
       {post.data.tags?.length > 0 && (
         <div class="mt-12.6 uno-decorative-line" />
         <TagList
