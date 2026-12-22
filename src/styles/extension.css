@@ -175,3 +175,10 @@ pre.mermaid svg {
 .katex-display::-webkit-scrollbar {
   display: none;
 }
+:not(.katex-display) > .katex {
+  --at-apply: 'inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle';
+  padding-block: 0.25em;
+  margin-block: -0.25em;
+  scrollbar-width: thin;
+  scrollbar-color: oklch(var(--un-preset-theme-colors-secondary) / 0.25) transparent;
+}
