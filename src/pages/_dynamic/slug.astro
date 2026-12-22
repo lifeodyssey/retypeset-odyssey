@@ -72,6 +72,10 @@ const wordCount = typeof remarkPluginFrontmatter.words === 'number' && remarkPlu
   supportedLangs={supportedLangs}
   hasMath={Boolean(remarkPluginFrontmatter?.hasMath)}
   hasProse
+  hasCodeCopy={Boolean(remarkPluginFrontmatter?.hasCodeCopy)}
+  hasGithubCard={Boolean(remarkPluginFrontmatter?.hasGithubCard)}
+  hasMediaEmbed={Boolean(remarkPluginFrontmatter?.hasMediaEmbed)}
+  hasImageZoom={Boolean(remarkPluginFrontmatter?.hasImageZoom)}
   article={{
     type: 'Article',
     published: entry.data.published,

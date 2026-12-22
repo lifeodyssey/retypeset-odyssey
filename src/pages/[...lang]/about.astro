@@ -32,6 +32,10 @@ const aboutDescription = aboutEntry?.data.description
   postDescription={aboutDescription}
   hasMath={Boolean(remarkPluginFrontmatter?.hasMath)}
   hasProse
+  hasCodeCopy={Boolean(remarkPluginFrontmatter?.hasCodeCopy)}
+  hasGithubCard={Boolean(remarkPluginFrontmatter?.hasGithubCard)}
+  hasMediaEmbed={Boolean(remarkPluginFrontmatter?.hasMediaEmbed)}
+  hasImageZoom={Boolean(remarkPluginFrontmatter?.hasImageZoom)}
 >
   <!-- Decorative Line -->
   <div class="uno-decorative-line" />

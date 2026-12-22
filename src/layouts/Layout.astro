@@ -26,6 +26,10 @@ interface Props {
   noindex?: boolean
   hasMath?: boolean
   hasProse?: boolean
+  hasCodeCopy?: boolean
+  hasGithubCard?: boolean
+  hasMediaEmbed?: boolean
+  hasImageZoom?: boolean
   article?: {
     type: 'Article' | 'BlogPosting'
     published?: Date
@@ -44,6 +48,10 @@ const {
   noindex = false,
   hasMath = false,
   hasProse = false,
+  hasCodeCopy = false,
+  hasGithubCard = false,
+  hasMediaEmbed = false,
+  hasImageZoom = false,
   article,
 } = Astro.props
 const { currentLang, isPost, isNote, isJournal } = getPageInfo(Astro.url.pathname)
@@ -107,10 +115,10 @@ const skipToContentLabel = currentUI.ariaSkipToContent
     </div>
     <Footer />
     <SoundEffect />
-    <CodeCopyButton />
-    <GithubCard />
-    <MediaEmbed />
-    <ImageZoom />
+    {hasCodeCopy && <CodeCopyButton />}
+    {hasGithubCard && <GithubCard />}
+    {hasMediaEmbed && <MediaEmbed />}
+    {hasImageZoom && <ImageZoom />}
     <SearchModal />
     <script>
       import { initListViewTransitions } from '@/utils/list-view-transition'
