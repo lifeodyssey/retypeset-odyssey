@@ -71,6 +71,7 @@ const wordCount = typeof remarkPluginFrontmatter.words === 'number' && remarkPlu
   postSlug={`${collection}/${entry.id}`}
   supportedLangs={supportedLangs}
   hasMath={Boolean(remarkPluginFrontmatter?.hasMath)}
+  hasProse
   article={{
     type: 'Article',
     published: entry.data.published,

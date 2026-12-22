@@ -1,8 +1,8 @@
----
-import 'lite-youtube-embed/src/lite-yt-embed.css'
----
-
 <script>
+import liteYoutubeCSS from 'lite-youtube-embed/src/lite-yt-embed.css?url'
+import liteYoutubeOverrideCSS from '@/styles/lite-youtube.css?url'
+import { ensureStylesheet } from '@/utils/stylesheet'
+
 // Paper-aligned Mermaid theme variables for light and dark modes
 function getMermaidConfig(isDark: boolean) {
   const fontFamily = 'STIX, EarlySummer, ui-serif, Georgia, Cambria, "Times New Roman", Times, serif'
@@ -87,7 +87,7 @@ async function setupMermaidEmbeds() {
   }
 }
 
-// Load YouTube embed script
+// Load YouTube embed stylesheets and script
 async function setupYouTubeEmbeds() {
   const youtube = document.querySelectorAll('lite-youtube')
   if (youtube.length === 0) {
@@ -95,6 +95,14 @@ async function setupYouTubeEmbeds() {
   }
 
   try {
+    const [embedCssLoaded, overrideCssLoaded] = await Promise.all([
+      ensureStylesheet(liteYoutubeCSS, 'lite-youtube-css'),
+      ensureStylesheet(liteYoutubeOverrideCSS, 'lite-youtube-override-css'),
+    ])
+    if (!embedCssLoaded || !overrideCssLoaded) {
+      console.error('[MediaEmbed] Failed to load YouTube embed stylesheets')
+    }
+
     // @ts-expect-error - No type definitions available for lite-youtube-embed
     await import('lite-youtube-embed')
   }

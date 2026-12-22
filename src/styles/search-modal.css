@@ -1,0 +1,369 @@
+/* ============================================================
+   Search Modal — "white-paper" (variant 2C)
+   ------------------------------------------------------------
+   - Pure paper aesthetic: hairline frame, sharp 90° corners,
+     no shadow. Reads like a slip of paper pinned over the page,
+     not a SaaS popup.
+   - Typographic input: transparent, bottom-border only, serif.
+     The form bar isn't a "field" so much as a writing line.
+   - Yellow <mark> highlight is the theme's only accent token,
+     same as inline marks in body type.
+   - 0 `!important`. The `.search-modal .pagefind-ui …` chain
+     (specificity 0,3,1) outweighs Pagefind's defaults.
+   ============================================================ */
+
+.search-modal {
+  --sm-fg:        oklch(var(--un-preset-theme-colors-primary));
+  --sm-fg-soft:   oklch(var(--un-preset-theme-colors-secondary));
+  --sm-fg-muted:  oklch(var(--un-preset-theme-colors-muted));
+  --sm-bg:        oklch(var(--un-preset-theme-colors-background));
+  --sm-highlight: oklch(
+    var(--un-preset-theme-colors-highlight) /
+    var(--un-preset-theme-colors-highlight--alpha)
+  );
+  /* Hairline surfaces derived from foreground at low alpha — keeps
+     rules in the same hue family as text. */
+  --sm-rule:        color-mix(in oklch, var(--sm-fg) 16%, transparent);
+  --sm-rule-soft:   color-mix(in oklch, var(--sm-fg) 8%, transparent);
+  --sm-row-hover:   color-mix(in oklch, var(--sm-fg) 5%, transparent);
+}
+
+/* ------------- dialog shell ---------------------------------- */
+
+.search-modal {
+  /* Drawer pulled down from the top edge, not centered popup. */
+  padding: 0;
+  margin: 0;
+  margin-inline: auto;
+  margin-top: max(8vh, 3rem);
+  border: 1px solid var(--sm-rule);
+  border-radius: 0;                            /* sharp paper corners */
+  width: min(560px, calc(100vw - 2rem));
+  max-width: 560px;
+  max-height: min(calc(100dvh - 16vh - 2rem), 560px);
+  background: var(--sm-bg);
+  color: var(--sm-fg);
+  /* Soft paper elevation shadow so the dialog lifts cleanly above the page. */
+  box-shadow:
+    0 14px 38px -10px color-mix(in oklch, black 16%, transparent),
+    0 4px 12px -4px color-mix(in oklch, black 8%, transparent);
+  overflow: visible;
+}
+
+html.dark .search-modal {
+  box-shadow:
+    0 18px 44px -10px color-mix(in oklch, black 55%, transparent),
+    0 4px 16px -4px color-mix(in oklch, black 35%, transparent);
+}
+
+.search-modal::backdrop {
+  /* Quiet overlay; light enough to keep the page legible behind. */
+  background: color-mix(in oklch, black 18%, transparent);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+}
+
+.search-modal .modal-card {
+  position: relative;
+  background: var(--sm-bg);
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+  overflow: hidden;
+}
+
+/* Loading / error status — visible inside the dialog while or when Pagefind
+   cannot load, so the modal never collapses to an empty hairline. */
+.search-modal .modal-status {
+  margin: 0;
+  padding: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--sm-fg-soft);
+  font-style: italic;
+}
+.search-modal[data-status="error"] .modal-status {
+  color: var(--sm-fg);
+  font-style: normal;
+}
+.search-modal .modal-status[hidden] {
+  display: none;
+}
+
+/* Visible close affordance for mouse users — kept tiny so it doesn't break
+   the bone-minimal paper aesthetic. Positioned vertically aligned with the
+   input row's center, on the right edge — same slot the Pagefind clear
+   button used to occupy (now hidden), so it reads as "the input row's
+   right-hand control". */
+.search-modal .modal-close {
+  position: absolute;
+  /* Input-row paddings: 1rem top + ~2.15rem input height + 0.875rem bottom.
+     Center of input ≈ 1rem + 2.15/2 ≈ 2.075rem from modal-card top.
+     Half the button height (1.5/2 = 0.75rem) backed off → ~1.325rem. */
+  top: 1.325rem;
+  right: 1rem;
+  z-index: 1;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1;
+  color: var(--sm-fg-soft);
+  background: transparent;
+  border: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  transition: color 120ms, background-color 120ms;
+}
+.search-modal .modal-close:hover {
+  color: var(--sm-fg);
+  background: color-mix(in oklch, var(--sm-fg) 6%, transparent);
+}
+.search-modal .modal-close:focus-visible {
+  outline: 1px solid var(--sm-fg);
+  outline-offset: 1px;
+}
+
+/* ============================================================
+   Pagefind UI overrides — scoped under .search-modal .pagefind-ui
+   (specificity 0,3,1) so we win without any !important.
+   ============================================================ */
+
+.search-modal .pagefind-ui {
+  --pagefind-ui-primary: var(--sm-fg);
+  --pagefind-ui-text: var(--sm-fg);
+  --pagefind-ui-background: var(--sm-bg);
+  --pagefind-ui-border: var(--sm-rule);
+  --pagefind-ui-tag: var(--sm-bg);
+  --pagefind-ui-border-width: 1px;
+  --pagefind-ui-border-radius: 0;
+  --pagefind-ui-font: inherit;
+}
+
+/* ------------- input row ------------------------------------- */
+
+/* `position: relative` re-declared so the icon (Pagefind's `::before`)
+   anchors here. */
+.search-modal .pagefind-ui .pagefind-ui__form {
+  position: relative;
+  padding: 1rem 1.25rem 0.875rem;
+}
+
+/* Re-place Pagefind's magnifying-glass icon. Extra `.pagefind-ui` is
+   not a no-op: Pagefind's own rule is
+   `.pagefind-ui__form.svelte-xxxxx::before` (0,2,1); ours is 0,3,1. */
+.search-modal .pagefind-ui .pagefind-ui__form::before {
+  top: 50%;
+  left: 1.25rem;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  opacity: 0.5;
+}
+
+/* Typographic input — no fill, no rounded chrome, just a writing line. */
+.search-modal .pagefind-ui .pagefind-ui__search-input {
+  width: 100%;
+  height: auto;
+  padding: 0.375rem 2.25rem 0.375rem 1.625rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--sm-fg);
+  border-radius: 0;
+  box-shadow: none;
+  font-family: var(--at-font-serif, ui-serif, Georgia, "Times New Roman", serif);
+  font-size: 1rem;
+  line-height: 1.4;
+  color: var(--sm-fg);
+  transition: border-color 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.search-modal .pagefind-ui .pagefind-ui__search-input:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.search-modal .pagefind-ui .pagefind-ui__search-input:focus-visible {
+  outline: 1.5px solid var(--sm-fg);
+  outline-offset: 2px;
+  border-bottom-color: var(--sm-fg);
+}
+
+.search-modal .pagefind-ui .pagefind-ui__search-input::placeholder {
+  color: var(--sm-fg-muted);
+  opacity: 1;
+  font-style: italic;
+}
+
+/* Defang Chrome autofill — its yellow/blue would shatter the paper feel. */
+.search-modal .pagefind-ui .pagefind-ui__search-input:-webkit-autofill,
+.search-modal .pagefind-ui .pagefind-ui__search-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--sm-fg);
+  box-shadow: 0 0 0 100px var(--sm-bg) inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Hide Pagefind's own clear-input × — we already render a close button
+   for the entire modal in the top-right corner (.modal-close), and a
+   second × pinned to the input itself would create a confusing double-
+   icon situation right when the user starts typing. Backspace / closing
+   the modal achieves the same thing. */
+.search-modal .pagefind-ui .pagefind-ui__search-clear {
+  display: none;
+}
+
+/* ------------- results --------------------------------------- */
+
+.search-modal .pagefind-ui .pagefind-ui__results-area {
+  padding: 0;
+  margin: 0;
+}
+.search-modal .pagefind-ui .pagefind-ui__results {
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: 0;
+  margin: 0;
+}
+.search-modal .pagefind-ui .pagefind-ui__results::-webkit-scrollbar { width: 5px; }
+.search-modal .pagefind-ui .pagefind-ui__results::-webkit-scrollbar-track { background: transparent; }
+.search-modal .pagefind-ui .pagefind-ui__results::-webkit-scrollbar-thumb {
+  background: var(--sm-rule);
+  border-radius: 0;
+}
+.search-modal .pagefind-ui .pagefind-ui__results::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in oklch, var(--sm-fg) 28%, transparent);
+}
+
+/* Result row — soft hairline rules between, no card chrome.
+   Focus / hover is a background tint only (kept under BAN 1). */
+.search-modal .pagefind-ui .pagefind-ui__result {
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--sm-rule-soft);
+  transition: background-color 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.search-modal .pagefind-ui .pagefind-ui__result:first-child {
+  border-top: 1px solid var(--sm-rule);
+}
+.search-modal .pagefind-ui .pagefind-ui__result:hover,
+.search-modal .pagefind-ui .pagefind-ui__result:focus-within {
+  background: var(--sm-row-hover);
+}
+.search-modal .pagefind-ui .pagefind-ui__result-inner { padding: 0; }
+.search-modal .pagefind-ui .pagefind-ui__result-title { margin: 0 0 0.1875rem; }
+
+/* Title link — serif, typographic; :link/:visited covered so the
+   browser's default purple-blue for visited links cannot leak through. */
+.search-modal .pagefind-ui .pagefind-ui__result-link,
+.search-modal .pagefind-ui .pagefind-ui__result-link:link,
+.search-modal .pagefind-ui .pagefind-ui__result-link:visited,
+.search-modal .pagefind-ui .pagefind-ui__result-link:any-link {
+  display: block;
+  font-family: var(--at-font-serif, ui-serif, Georgia, serif);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sm-fg);
+  text-decoration: none;
+  transition: color 120ms;
+}
+.search-modal .pagefind-ui .pagefind-ui__result-link:hover,
+.search-modal .pagefind-ui .pagefind-ui__result-link:focus-visible {
+  color: var(--sm-fg);
+  text-decoration: underline;
+  text-decoration-color: var(--sm-fg);
+  text-underline-offset: 3px;
+}
+
+.search-modal .pagefind-ui .pagefind-ui__result-excerpt {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--sm-fg-soft);
+}
+
+/* Sub-results (Pagefind's grouped sections) — kept slightly indented.
+   1px left rule is allowed (BAN 1 only prohibits >1px decorative stripes). */
+.search-modal .pagefind-ui .pagefind-ui__result-nested {
+  margin: 0.5rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--sm-rule);
+}
+.search-modal .pagefind-ui .pagefind-ui__result-nested .pagefind-ui__result-link::before {
+  content: '↳ ';
+  color: var(--sm-fg-soft);
+}
+
+/* Highlighted match — yellow, theme highlight token; same as body <mark>. */
+.search-modal .pagefind-ui .pagefind-ui__result-excerpt mark,
+.search-modal mark {
+  background: var(--sm-highlight);
+  color: inherit;
+  padding: 0.05em 0.15em;
+  border-radius: 0;
+  font-weight: 500;
+}
+
+/* Pagefind status / message line */
+.search-modal .pagefind-ui .pagefind-ui__message {
+  padding: 0.75rem 1.25rem;
+  font-size: 0.8125rem;
+  color: var(--sm-fg-soft);
+  font-style: italic;
+  border-top: 1px solid var(--sm-rule);
+}
+
+/* "Load more" button */
+.search-modal .pagefind-ui .pagefind-ui__button {
+  display: block;
+  width: calc(100% - 2.5rem);
+  margin: 0.75rem 1.25rem;
+  padding: 0.5rem 0.875rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--sm-fg-soft);
+  background: transparent;
+  border: 1px solid var(--sm-rule);
+  border-radius: 0;
+  cursor: pointer;
+  transition: background-color 120ms, color 120ms, border-color 120ms;
+}
+.search-modal .pagefind-ui .pagefind-ui__button:hover {
+  color: var(--sm-fg);
+  background: var(--sm-row-hover);
+  border-color: color-mix(in oklch, var(--sm-fg) 28%, transparent);
+}
+
+/* `.pagefind-ui__drawer` is the OUTER wrapper around results-area, NOT the
+   small "show filters" toggle (despite the name). Inherited from a legacy
+   override that set this to `display: none` — which silently collapsed all
+   results to 0×0px even though the DOM was populated. Force block layout
+   so it stacks below the form like prose. */
+.search-modal .pagefind-ui .pagefind-ui__drawer { display: block; }
+
+.search-modal .pagefind-ui .pagefind-ui__loading {
+  padding: 1.25rem 1.25rem;
+  text-align: center;
+  color: var(--sm-fg-soft);
+  font-style: italic;
+}
+
+/* Responsive — narrow screens get a bigger modal so excerpts have room. */
+@media (max-width: 480px) {
+  .search-modal {
+    margin-top: max(5vh, 1.5rem);
+    width: calc(100vw - 1rem);
+    max-height: calc(100dvh - 10vh - 1rem);
+  }
+  .search-modal .pagefind-ui .pagefind-ui__results { max-height: 55vh; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-modal .pagefind-ui .pagefind-ui__search-input,
+  .search-modal .pagefind-ui .pagefind-ui__result,
+  .search-modal .pagefind-ui .pagefind-ui__result-link,
+  .search-modal .pagefind-ui .pagefind-ui__button,
+  .search-modal .pagefind-ui .pagefind-ui__search-clear,
+  .search-modal .pagefind-ui .pagefind-ui__search-clear::before {
+    transition: none;
+  }
+}
