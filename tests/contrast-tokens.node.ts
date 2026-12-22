@@ -356,12 +356,12 @@ test('foreground alpha regression guard flags c-secondary/70 and c-secondary/40 
   assert.ok(violations[1].darkRatio < 4.5)
 })
 
-test('Mermaid dark themeVariables in MediaEmbed.astro meet WCAG AA 4.5:1', () => {
-  const source = readFileSync(resolve(ROOT, 'src/components/Widgets/MediaEmbed.astro'), 'utf8')
+test('Mermaid dark themeVariables in mermaid-theme.mjs meet WCAG AA 4.5:1', () => {
+  const source = readFileSync(resolve(ROOT, 'src/plugins/mermaid-theme.mjs'), 'utf8')
   const bgMatch = source.match(/edgeLabelBackground:\s*'(#[0-9a-fA-F]{6})'/)
   const textMatch = source.match(/textColor:\s*'(#[0-9a-fA-F]{6})'/)
-  assert.ok(bgMatch, 'Missing edgeLabelBackground in MediaEmbed.astro')
-  assert.ok(textMatch, 'Missing textColor in MediaEmbed.astro')
+  assert.ok(bgMatch, 'Missing edgeLabelBackground in mermaid-theme.mjs')
+  assert.ok(textMatch, 'Missing textColor in mermaid-theme.mjs')
 
   const ratio = contrastRatio(hexToSrgb(textMatch[1]), hexToSrgb(bgMatch[1]))
   assert.ok(ratio >= 4.5, `Mermaid dark edge label contrast ${ratio.toFixed(2)}:1 is below 4.5:1`)

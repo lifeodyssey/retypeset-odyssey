@@ -8,7 +8,6 @@ import partytown from '@astrojs/partytown'
 import sitemap from '@astrojs/sitemap'
 import pagefind from 'astro-pagefind'
 import rehypeKatex from 'rehype-katex'
-import rehypeMermaid from 'rehype-mermaid'
 import rehypeSlug from 'rehype-slug'
 import remarkDirective from 'remark-directive'
 import remarkMath from 'remark-math'
@@ -22,6 +21,7 @@ import { rehypeDemoteHeadings } from './src/plugins/rehype-demote-headings.mjs'
 import { rehypeExternalLinks } from './src/plugins/rehype-external-links.mjs'
 import { rehypeHeadingAnchor } from './src/plugins/rehype-heading-anchor.mjs'
 import { rehypeImageProcessor } from './src/plugins/rehype-image-processor.mjs'
+import { rehypeMermaidDualTheme } from './src/plugins/rehype-mermaid-dual-theme.mjs'
 import { rehypeScrollableRegions } from './src/plugins/rehype-scrollable-regions.mjs'
 import { remarkContainerDirectives } from './src/plugins/remark-container-directives.mjs'
 import { remarkHasMath } from './src/plugins/remark-has-math.mjs'
@@ -51,6 +51,16 @@ interface RetypesetOptions {
    *   (can still be overridden at runtime via `RETYPESET_OG_CACHE_DIR`).
    */
   ogCacheDir?: string | false
+  /**
+   * Directory to persist content-hashed Mermaid SVGs across builds.
+   *
+   * - Absolute path: used as-is.
+   * - Relative path: resolved against the consumer project root.
+   * - `false`: disables on-disk Mermaid SVG caching.
+   * - Omitted: defaults to `.astro/mermaid-cache` under the project root
+   *   (can still be overridden at runtime via `RETYPESET_MERMAID_CACHE_DIR`).
+   */
+  mermaidCacheDir?: string | false
 }
 
 /**
@@ -483,7 +493,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               ],
               rehypePlugins: [
                 rehypeKatex,
-                [rehypeMermaid, { strategy: 'pre-mermaid' }],
+                [rehypeMermaidDualTheme, { cacheDir: options.mermaidCacheDir, projectRoot }],
                 rehypeDemoteHeadings,
                 rehypeSlug,
                 [rehypeHeadingAnchor, { defaultLocale }],

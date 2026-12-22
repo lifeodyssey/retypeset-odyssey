@@ -179,6 +179,25 @@ Because `https://giscus.app` fetches custom theme CSS cross-origin from inside i
   Access-Control-Allow-Origin: https://giscus.app
 ```
 
+### Mermaid diagrams (build-time rendering & caching)
+
+Fenced ```` ```mermaid ```` code blocks are rendered at build time into dual-theme (light and dark) inline `<svg>` elements using Playwright Chromium and toggled instantaneously via `html.dark` CSS rules—eliminating client-side Mermaid JavaScript bundles and post-load layout shifts.
+
+- **Chromium requirement**: install Playwright Chromium before running `pnpm build`:
+
+```bash
+pnpm exec playwright install chromium
+```
+
+- **Cloudflare Pages**: set your Cloudflare Pages build command to:
+
+```bash
+pnpm exec playwright install chromium && pnpm build
+```
+
+  If Chromium is already installed elsewhere on the build machine, you can point to it via `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+- **Disk cache**: rendered light/dark SVG pairs are cached by a SHA-256 content hash (covering diagram source, theme config, and Mermaid version) in `.astro/mermaid-cache`. Override with `retypeset({ mermaidCacheDir: '.cache/mermaid' })` (or `false` to disable) or `RETYPESET_MERMAID_CACHE_DIR`.
+
 ### Open Graph image caching (CI)
 
 Generated Open Graph PNGs (`/og/*.png`) are cached by a SHA-256 content hash (covering title, description, font file hashes, logo file hash, and render options) in `.astro/og-cache` under your project root. Entries with `draft: true` are excluded from OG generation, and stale cache files that no longer match any published page are pruned automatically during `astro build`.

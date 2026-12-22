@@ -164,8 +164,23 @@ details[open] summary::before {
 }
 
 /* Mermaid */
-pre.mermaid svg {
-  --at-apply: 'mx-auto';
+.mermaid-diagram {
+  --at-apply: 'my-6 overflow-x-auto scrollbar-hidden';
+}
+.mermaid-diagram::-webkit-scrollbar {
+  display: none;
+}
+.mermaid-diagram svg {
+  --at-apply: 'mx-auto block';
+}
+.mermaid-diagram .mermaid-dark {
+  display: none;
+}
+html.dark .mermaid-diagram .mermaid-light {
+  display: none;
+}
+html.dark .mermaid-diagram .mermaid-dark {
+  display: block;
 }
 
 /* KaTeX Overflow Fix */
