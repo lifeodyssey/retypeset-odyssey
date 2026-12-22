@@ -83,13 +83,13 @@ const navItems = [
   class:list={[
     // Mobile: compact single-row horizontal scrollable bar, always accessible
     // across all page types (home, posts, timeline, categories, tags, etc.).
-    'order-2 mb-5 border-b border-secondary/12 pb-2.5 overflow-x-auto scrollbar-hidden',
+    'max-lg:(col-span-2 row-start-2) mb-5 border-b border-secondary/12 pb-2.5 overflow-x-auto scrollbar-hidden',
     'text-3.6 font-semibold leading-normal font-navbar cjk:tracking-wide',
-    // Desktop: vertical stack in <aside.uno-desktop-rail>.
-    'lg:(order-none mb-10.5 border-b-0 pb-0 overflow-visible text-4 leading-2.45em)',
+    // Desktop: vertical stack in the fixed right-rail wrapper.
+    'lg:(mb-10.5 border-b-0 pb-0 overflow-visible text-4 leading-2.45em)',
   ]}
 >
-  <ul class="flex items-center gap-4 whitespace-nowrap lg:(block whitespace-normal)">
+  <ul class="flex items-center gap-4 whitespace-nowrap lg:(block whitespace-normal) max-[359px]:flex-wrap max-[359px]:gap-2">
     {navItems.map((item) => {
       const resolvedHref = getLocalizedPath(item.href)
       const isCurrentPage = normalizeRoutePath(resolvedHref) === currentPath
