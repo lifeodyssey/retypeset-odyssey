@@ -1,8 +1,61 @@
-import type { OGImageOptions } from 'astro-og-canvas'
 import { createHash, randomUUID } from 'node:crypto'
 import { mkdir, readdir, readFile, rename, unlink, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 import process from 'node:process'
+
+export type RGBColor = [r: number, g: number, b: number]
+export type LogicalSide = 'block-start' | 'inline-end' | 'block-end' | 'inline-start'
+export type LogicalPosition = 'start' | 'center' | 'end'
+export type OgFontWeight
+  = | 'Invisible'
+    | 'Thin'
+    | 'ExtraLight'
+    | 'Light'
+    | 'Normal'
+    | 'Medium'
+    | 'SemiBold'
+    | 'Bold'
+    | 'ExtraBold'
+    | 'Black'
+    | 'ExtraBlack'
+
+export interface OgFontConfig {
+  color?: RGBColor
+  size?: number
+  weight?: OgFontWeight
+  lineHeight?: number
+  families?: string[]
+}
+
+export interface OGImageOptions {
+  cacheDir?: string | false
+  title: string
+  description?: string
+  dir?: 'rtl' | 'ltr'
+  logo?: {
+    path: string
+    size?: [width?: number, height?: number]
+  }
+  bgGradient?: RGBColor[]
+  bgImage?: {
+    path: string
+    fit?: 'cover' | 'contain' | 'none' | 'fill'
+    position?: LogicalPosition | [LogicalPosition, LogicalPosition]
+  }
+  border?: {
+    color?: RGBColor
+    width?: number
+    side?: LogicalSide
+  }
+  padding?: number
+  font?: {
+    title?: OgFontConfig
+    description?: OgFontConfig
+  }
+  fonts?: string[]
+  format?: 'PNG' | 'JPEG' | 'WEBP'
+  quality?: number
+}
 
 export const DEFAULT_OG_CACHE_DIR = '.astro/og-cache'
 const OG_CACHE_KEY_VERSION = 'v1'

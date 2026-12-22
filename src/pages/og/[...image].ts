@@ -1,9 +1,10 @@
-import type { OGImageOptions } from 'astro-og-canvas'
+import type { APIRoute } from 'astro'
 import type { CollectionEntry } from 'astro:content'
+import type { OGImageOptions } from '@/utils/og-cache'
+import { stat } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import process from 'node:process'
-import { OGImageRoute } from 'astro-og-canvas'
 import { getCollection } from 'astro:content'
 import { ogCacheDir as configuredOgCacheDir, themeRoot as configuredThemeRoot, themeConfig } from '@/config'
 import { getJournalDescription, getNoteDescription, getPostDescription } from '@/utils/description'
@@ -15,6 +16,7 @@ import {
   resolveOgCacheDir,
   writeCachedOgImage,
 } from '@/utils/og-cache'
+import { renderOgImage, renderOgImagesInPool, toOgSlug } from '@/utils/og-renderer'
 
 // Resolve font paths from the theme package root (provided by the integration's
 // virtual config, with createRequire and cwd fallbacks). Works in installed-package
@@ -83,7 +85,7 @@ const pages = Object.fromEntries([
       description: themeConfig.site.description,
     },
   ],
-  // Keys carry a trailing `.md`: astro-og-canvas strips the last dot-segment of
+  // Keys carry a trailing `.md`: toOgSlug strips the last dot-segment of
   // each key as if it were a file extension, so a bare `foo.en` would collapse
   // into `foo.png` and collide with the zh entry. With `.md` appended it strips
   // `.md` and emits `foo.en.png`, matching the URL Head.astro builds.
@@ -110,13 +112,8 @@ const pages = Object.fromEntries([
   ]),
 ]) as Record<string, OGPage>
 
-// Configure Open Graph image generation route
-// eslint-disable-next-line antfu/no-top-level-await
-const ogRoute = await OGImageRoute({
-  pages,
-  getImageOptions: (_path, page) => ({
-    // Disable astro-og-canvas's ephemeral node_modules cache; this route
-    // manages a persistent content-hashed cache outside node_modules.
+function buildOgImageOptions(page: OGPage): OGImageOptions {
+  return {
     cacheDir: false,
     title: page.title,
     description: page.description,
@@ -143,56 +140,127 @@ const ogRoute = await OGImageRoute({
     },
     fonts: [FONT_BOLD, FONT_REGULAR],
     bgGradient: [[242, 241, 245]],
-  }),
-})
+  }
+}
 
 const hashFile = createFileHashCache()
+const renderedImages = new Map<string, Uint8Array>()
 
-export async function getStaticPaths(
-  context: Parameters<typeof ogRoute.getStaticPaths>[0],
-) {
-  const staticPaths = await ogRoute.getStaticPaths(context)
+interface OGStaticProps {
+  imageOptions: OGImageOptions
+  cacheFileName: string
+}
+
+async function hasCachedOgImage(cacheDir: string, fileName: string): Promise<boolean> {
+  try {
+    const info = await stat(join(cacheDir, fileName))
+    return info.isFile() && info.size > 0
+  }
+  catch {
+    return false
+  }
+}
+
+export async function getStaticPaths() {
   const cacheDir = resolveOgCacheDir({ optionDir: configuredOgCacheDir })
+  renderedImages.clear()
+
+  const entries = await Promise.all(
+    Object.entries(pages).map(async ([pageKey, page]) => {
+      const imageOptions = buildOgImageOptions(page)
+      const slug = toOgSlug(pageKey, imageOptions.format)
+      const cacheFileName = await getOgCacheFileName(imageOptions, hashFile)
+      return { slug, imageOptions, cacheFileName }
+    }),
+  )
 
   if (cacheDir) {
-    const activeFiles = new Set(
-      (
-        await Promise.all(
-          staticPaths.map(({ props }) => {
-            const imageOptions = props?.imageOptions as OGImageOptions | undefined
-            return imageOptions ? getOgCacheFileName(imageOptions, hashFile) : undefined
-          }),
-        )
-      ).filter((fileName): fileName is string => Boolean(fileName)),
-    )
+    const activeFiles = new Set(entries.map(entry => entry.cacheFileName))
     await pruneStaleOgCache(cacheDir, activeFiles)
   }
 
-  return staticPaths
-}
-
-export async function GET(
-  context: Parameters<typeof ogRoute.GET>[0],
-) {
-  const cacheDir = resolveOgCacheDir({ optionDir: configuredOgCacheDir })
-  const imageOptions = context.props?.imageOptions as OGImageOptions | undefined
-  if (!cacheDir || !imageOptions) {
-    return ogRoute.GET(context)
+  // Deduplicate misses by content-hashed filename so identical cards render once.
+  const uniqueEntries = new Map<string, OGImageOptions>()
+  for (const entry of entries) {
+    if (!uniqueEntries.has(entry.cacheFileName)) {
+      uniqueEntries.set(entry.cacheFileName, entry.imageOptions)
+    }
   }
 
-  const fileName = await getOgCacheFileName(imageOptions, hashFile)
-  const cached = await readCachedOgImage(cacheDir, fileName)
-  if (cached) {
-    return new Response(new Uint8Array(cached), {
+  const misses: Array<{ key: string, options: OGImageOptions }> = []
+  if (cacheDir) {
+    const cacheChecks = await Promise.all(
+      Array.from(uniqueEntries.entries(), async ([fileName, imageOptions]) => ({
+        fileName,
+        imageOptions,
+        hit: await hasCachedOgImage(cacheDir, fileName),
+      })),
+    )
+    for (const item of cacheChecks) {
+      if (!item.hit) {
+        misses.push({ key: item.fileName, options: item.imageOptions })
+      }
+    }
+  }
+  else {
+    for (const [fileName, imageOptions] of uniqueEntries.entries()) {
+      misses.push({ key: fileName, options: imageOptions })
+    }
+  }
+
+  if (misses.length > 0) {
+    const rendered = await renderOgImagesInPool(misses, { themeRoot })
+    await Promise.all(
+      Array.from(rendered.entries(), async ([fileName, bytes]) => {
+        if (cacheDir) {
+          const written = await writeCachedOgImage(cacheDir, fileName, bytes)
+          if (!written) {
+            renderedImages.set(fileName, bytes)
+          }
+        }
+        else {
+          renderedImages.set(fileName, bytes)
+        }
+      }),
+    )
+  }
+
+  return entries.map(({ slug, imageOptions, cacheFileName }) => ({
+    params: { image: slug },
+    props: { imageOptions, cacheFileName } satisfies OGStaticProps,
+  }))
+}
+
+export const GET: APIRoute = async ({ props }) => {
+  const { imageOptions, cacheFileName } = props as Partial<OGStaticProps>
+  if (!imageOptions) {
+    return new Response('Not Found', { status: 404 })
+  }
+
+  const cacheDir = resolveOgCacheDir({ optionDir: configuredOgCacheDir })
+  const fileName = cacheFileName ?? await getOgCacheFileName(imageOptions, hashFile)
+
+  const inMemory = renderedImages.get(fileName)
+  if (inMemory) {
+    return new Response(new Uint8Array(inMemory), {
       headers: { 'Content-Type': 'image/png' },
     })
   }
 
-  const response = await ogRoute.GET(context)
-  const bytes = new Uint8Array(await response.arrayBuffer())
-  await writeCachedOgImage(cacheDir, fileName, bytes)
-  return new Response(bytes, {
-    status: response.status,
+  if (cacheDir) {
+    const cached = await readCachedOgImage(cacheDir, fileName)
+    if (cached) {
+      return new Response(new Uint8Array(cached), {
+        headers: { 'Content-Type': 'image/png' },
+      })
+    }
+  }
+
+  const bytes = await renderOgImage(imageOptions, { themeRoot })
+  if (cacheDir) {
+    await writeCachedOgImage(cacheDir, fileName, bytes)
+  }
+  return new Response(new Uint8Array(bytes), {
     headers: { 'Content-Type': 'image/png' },
   })
 }
