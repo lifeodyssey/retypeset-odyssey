@@ -1,5 +1,6 @@
 import { parse } from 'node-html-parser'
 import { visit } from 'unist-util-visit'
+import { createImageDimensionsResolver } from '../utils/image-dimensions.mjs'
 
 const RAW_HTML_TOKEN_RE = /<!--[\s\S]*?-->|<script\b[\s\S]*?<\/script>|<style\b[\s\S]*?<\/style>|<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi
 
@@ -8,6 +9,121 @@ function hasAttribute(attributes, attrName) {
   return Object.entries(attributes).some(
     ([key, value]) => key.toLowerCase() === target && value !== undefined && value !== null && value !== '',
   )
+}
+
+function getAttribute(attributes, attrName) {
+  const target = attrName.toLowerCase()
+  for (const [key, value] of Object.entries(attributes)) {
+    if (key.toLowerCase() === target && value !== undefined && value !== null && value !== '') {
+      return value
+    }
+  }
+  return undefined
+}
+
+function parsePositiveNumber(value) {
+  if (typeof value === 'number') {
+    return Number.isFinite(value) && value > 0 ? value : null
+  }
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (!/^\d+(?:\.\d+)?$/.test(trimmed)) {
+      return null
+    }
+    const parsed = Number(trimmed)
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null
+  }
+  return null
+}
+
+function computeInjectedDimensions(attributes, resolved) {
+  const existingWidth = getAttribute(attributes, 'width')
+  const existingHeight = getAttribute(attributes, 'height')
+
+  if (existingWidth !== undefined && existingHeight !== undefined) {
+    return null
+  }
+
+  if (existingWidth === undefined && existingHeight === undefined) {
+    return { width: resolved.width, height: resolved.height }
+  }
+
+  if (existingWidth !== undefined) {
+    const parsedWidth = parsePositiveNumber(existingWidth)
+    const height = parsedWidth !== null
+      ? Math.max(1, Math.round(parsedWidth * (resolved.height / resolved.width)))
+      : resolved.height
+    return { height }
+  }
+
+  const parsedHeight = parsePositiveNumber(existingHeight)
+  const width = parsedHeight !== null
+    ? Math.max(1, Math.round(parsedHeight * (resolved.width / resolved.height)))
+    : resolved.width
+  return { width }
+}
+
+function collectRawHtmlImageSrcs(rawHtml, srcs) {
+  if (!/<img\b/i.test(rawHtml)) {
+    return false
+  }
+  let hasMissing = false
+  rawHtml.replace(RAW_HTML_TOKEN_RE, (token) => {
+    if (!/^<img\b/i.test(token)) {
+      return token
+    }
+    const img = parse(token).querySelector('img')
+    if (!img) {
+      return token
+    }
+    if (hasAttribute(img.attributes, 'width') && hasAttribute(img.attributes, 'height')) {
+      return token
+    }
+    const src = getAttribute(img.attributes, 'src')
+    if (typeof src === 'string' && src.trim() !== '') {
+      srcs.add(src)
+      hasMissing = true
+    }
+    return token
+  })
+  return hasMissing
+}
+
+function applyRawHtmlDimensions(rawHtml, resolvedBySrc) {
+  if (!/<img\b/i.test(rawHtml)) {
+    return rawHtml
+  }
+  return rawHtml.replace(RAW_HTML_TOKEN_RE, (token) => {
+    if (!/^<img\b/i.test(token)) {
+      return token
+    }
+    const img = parse(token).querySelector('img')
+    if (!img) {
+      return token
+    }
+    if (hasAttribute(img.attributes, 'width') && hasAttribute(img.attributes, 'height')) {
+      return token
+    }
+    const src = getAttribute(img.attributes, 'src')
+    if (typeof src !== 'string') {
+      return token
+    }
+    const resolved = resolvedBySrc.get(src)
+    if (!resolved) {
+      return token
+    }
+    const injected = computeInjectedDimensions(img.attributes, resolved)
+    if (!injected) {
+      return token
+    }
+    if (injected.width !== undefined) {
+      img.setAttribute('width', String(injected.width))
+    }
+    if (injected.height !== undefined) {
+      img.setAttribute('height', String(injected.height))
+    }
+    return img.toString()
+  })
 }
 
 function applyImageLoadingAttributes(imgNode, isLeadImage) {
@@ -100,8 +216,13 @@ function createFigure(imgNode, isInGallery = false) {
   }
 }
 
-export function rehypeImageProcessor() {
-  return (tree) => {
+export function rehypeImageProcessor(options = {}) {
+  const shouldResolve = Boolean(options?.resolveDimensions || options?.resolver)
+  const resolver = shouldResolve
+    ? (options.resolver ?? createImageDimensionsResolver(options))
+    : null
+
+  return (tree, file) => {
     // Strip legacy `_` prefix from all <img> alt attributes (including inline or multi-image paragraphs)
     visit(tree, 'element', (node) => {
       if (node.tagName === 'img') {
@@ -158,14 +279,74 @@ export function rehypeImageProcessor() {
     // Apply LCP-aware loading and decoding attributes to every <img> in document order
     let imageIndex = 0
     const nextIsLeadImage = () => imageIndex++ === 0
+    const hastImgNodes = []
+    const rawHtmlNodes = []
+    const srcsToResolve = new Set()
 
     visit(tree, (node) => {
       if (node.type === 'element' && node.tagName === 'img') {
         applyImageLoadingAttributes(node, nextIsLeadImage())
+        if (resolver) {
+          const props = node.properties ?? {}
+          if (!hasAttribute(props, 'width') || !hasAttribute(props, 'height')) {
+            const src = getAttribute(props, 'src')
+            if (typeof src === 'string' && src.trim() !== '') {
+              hastImgNodes.push({ node, src })
+              srcsToResolve.add(src)
+            }
+          }
+        }
       }
       else if (node.type === 'raw' && typeof node.value === 'string') {
         node.value = applyRawHtmlImageAttributes(node.value, nextIsLeadImage)
+        if (resolver && collectRawHtmlImageSrcs(node.value, srcsToResolve)) {
+          rawHtmlNodes.push(node)
+        }
       }
     })
+
+    if (!resolver || srcsToResolve.size === 0) {
+      return
+    }
+
+    const filePath = typeof file?.path === 'string'
+      ? file.path
+      : (Array.isArray(file?.history) && typeof file.history[0] === 'string' ? file.history[0] : undefined)
+
+    return (async () => {
+      const resolvedEntries = await Promise.all(
+        [...srcsToResolve].map(async src => [src, await resolver.resolve(src, { filePath })]),
+      )
+      const resolvedBySrc = new Map()
+      for (const [src, dims] of resolvedEntries) {
+        if (dims) {
+          resolvedBySrc.set(src, dims)
+        }
+      }
+
+      for (const { node, src } of hastImgNodes) {
+        const resolved = resolvedBySrc.get(src)
+        if (!resolved) {
+          continue
+        }
+        node.properties ??= {}
+        const injected = computeInjectedDimensions(node.properties, resolved)
+        if (!injected) {
+          continue
+        }
+        if (injected.width !== undefined) {
+          node.properties.width = injected.width
+        }
+        if (injected.height !== undefined) {
+          node.properties.height = injected.height
+        }
+      }
+
+      for (const node of rawHtmlNodes) {
+        node.value = applyRawHtmlDimensions(node.value, resolvedBySrc)
+      }
+
+      await resolver.flush()
+    })()
   }
 }
