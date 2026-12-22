@@ -5,7 +5,10 @@ import katexCSS from 'katex/dist/katex.min.css?url'
 import { allLocales, base, defaultLocale, themeConfig } from '@/config'
 import { isCjkLocale, langMap, toHreflang } from '@/i18n/config'
 import { ui } from '@/i18n/ui'
+import extensionCSS from '@/styles/extension.css?url'
 import cjkFontCSS from '@/styles/font-cjk.css?url'
+import lqipCSS from '@/styles/lqip.css?url'
+import markdownCSS from '@/styles/markdown.css?url'
 import { withBase } from '@/utils/base'
 import { getPageInfo, is404Page, shouldNoindex } from '@/utils/page'
 import {
@@ -24,6 +27,7 @@ interface Props {
   supportedLangs?: Language[]
   noindex?: boolean
   hasMath?: boolean
+  hasProse?: boolean
   article?: {
     type: 'Article' | 'BlogPosting'
     published?: Date
@@ -42,6 +46,7 @@ const {
   supportedLangs = [],
   noindex: noindexProp = false,
   hasMath = false,
+  hasProse = false,
   article,
 } = Astro.props
 const {
@@ -273,6 +278,13 @@ const jsonLd = serializeJsonLd({
 <link rel="preload" href={withBase('/fonts/STIX-Italic-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
 <link rel="stylesheet" href={cjkFontCSS} media="print" data-async-stylesheet />
 <noscript><link rel="stylesheet" href={cjkFontCSS} /></noscript>
+{hasProse && (
+  <>
+    <link rel="stylesheet" href={markdownCSS} />
+    <link rel="stylesheet" href={extensionCSS} />
+    <link rel="stylesheet" href={lqipCSS} />
+  </>
+)}
 {katexEnabled && hasMath && (
   <>
     <link rel="stylesheet" href={katexCSS} media="print" data-async-stylesheet />

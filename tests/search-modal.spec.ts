@@ -375,4 +375,109 @@ test.describe('Search modal keyboard focus, close focus restoration, and input l
     await page.waitForURL(`${BASE_URL}/en/search`)
     await expect(page.locator('.search-container [data-pagefind-status]')).toHaveCount(1)
   })
+
+  test('opens immediately with localized loading state and single-flights rapid opens', async ({ page }) => {
+    await page.goto(`${BASE_URL}/en`, { waitUntil: 'networkidle' })
+
+    let scriptRequests = 0
+    page.on('request', (request) => {
+      if (request.url().includes('/pagefind/pagefind-ui.js')) {
+        scriptRequests++
+      }
+    })
+    await page.route('**/pagefind/pagefind-ui.js', async (route) => {
+      await new Promise(resolve => setTimeout(resolve, 700))
+      await route.continue()
+    })
+
+    await page.evaluate(() => {
+      // `openSearchModal` is attached by the SearchModal script for global callers.
+      const host = window as unknown as { openSearchModal?: () => Promise<void> }
+      void host.openSearchModal?.()
+      void host.openSearchModal?.()
+    })
+
+    const modal = page.locator('#search-modal')
+    const status = page.locator('#search-modal-status')
+    const searchInput = modal.locator('.pagefind-ui__search-input')
+
+    await expect(modal).toHaveAttribute('open', '')
+    await expect(status).toBeVisible()
+    await expect(status).toHaveText('Loading search…')
+    await expect(searchInput).toBeVisible()
+    await expect(searchInput).toBeFocused()
+    await expect(status).toBeHidden()
+    expect(scriptRequests).toBe(1)
+  })
+
+  test('shows a localized error when Pagefind script fails and retries on reopen', async ({ page }) => {
+    await page.goto(`${BASE_URL}/en`, { waitUntil: 'networkidle' })
+    await page.route('**/pagefind/pagefind-ui.js', route => route.abort())
+
+    const modal = page.locator('#search-modal')
+    const status = page.locator('#search-modal-status')
+
+    await page.locator('#search-button').click()
+    await expect(modal).toHaveAttribute('open', '')
+    await expect(status).toBeVisible()
+    await expect(status).toHaveText('Search is unavailable right now. Please try again later.')
+
+    const box = await modal.boundingBox()
+    expect(box?.height ?? 0).toBeGreaterThan(40)
+
+    await page.keyboard.press('Escape')
+    await expect(modal).not.toHaveAttribute('open', '')
+    await page.unroute('**/pagefind/pagefind-ui.js')
+
+    await page.locator('#search-button').click()
+    await expect(modal).toHaveAttribute('open', '')
+    await expect(modal.locator('.pagefind-ui__search-input')).toBeVisible()
+    await expect(status).toBeHidden()
+  })
+
+  test('shows a localized error when pagefind-ui.css fails and retries on reopen', async ({ page }) => {
+    await page.goto(`${BASE_URL}/en`, { waitUntil: 'networkidle' })
+    await page.route('**/pagefind/pagefind-ui.css', route => route.abort())
+
+    const modal = page.locator('#search-modal')
+    const status = page.locator('#search-modal-status')
+
+    await page.locator('#search-button').click()
+    await expect(modal).toHaveAttribute('open', '')
+    await expect(status).toBeVisible()
+    await expect(status).toHaveText('Search is unavailable right now. Please try again later.')
+
+    await page.keyboard.press('Escape')
+    await expect(modal).not.toHaveAttribute('open', '')
+    await page.unroute('**/pagefind/pagefind-ui.css')
+
+    await page.locator('#search-button').click()
+    await expect(modal).toHaveAttribute('open', '')
+    await expect(modal.locator('.pagefind-ui__search-input')).toBeVisible()
+    await expect(status).toBeHidden()
+  })
+
+  test('re-attaches modal and Pagefind stylesheets after View Transitions navigation', async ({ page }) => {
+    await page.goto(`${BASE_URL}/en`, { waitUntil: 'networkidle' })
+    await page.locator('#search-button').click()
+    await expect(page.locator('#search-modal .pagefind-ui__search-input')).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    await page.locator('a[href="/en/tags"]').first().click()
+    await page.waitForURL(`${BASE_URL}/en/tags`)
+
+    await page.locator('#search-button').click()
+    const modal = page.locator('#search-modal')
+    await expect(modal).toHaveAttribute('open', '')
+    await expect(modal.locator('.pagefind-ui__search-input')).toBeVisible()
+
+    const styleState = await page.evaluate(() => ({
+      modalLinks: document.querySelectorAll('link[id="search-modal-css"]').length,
+      pagefindLinks: document.querySelectorAll('link[id="pagefind-ui-css"]').length,
+      borderBottom: getComputedStyle(document.querySelector('#search-modal .pagefind-ui__search-input')!).borderBottomStyle,
+    }))
+    expect(styleState.modalLinks).toBe(1)
+    expect(styleState.pagefindLinks).toBe(1)
+    expect(styleState.borderBottom).toBe('solid')
+  })
 })

@@ -150,9 +150,6 @@ details[open] summary::before {
 }
 
 /* Medium Embed */
-lite-youtube > .lty-playbtn {
-  --at-apply: 'filter-none';
-}
 .bilibili-player {
   --at-apply: 'aspect-video w-full';
 }

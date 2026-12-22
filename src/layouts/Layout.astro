@@ -14,12 +14,8 @@ import { themeConfig } from '@/config'
 import { getUI } from '@/i18n/ui'
 import Head from '@/layouts/Head.astro'
 import { getPageInfo } from '@/utils/page'
-import '@/styles/comment.css'
-import '@/styles/extension.css'
 import '@/styles/font.css'
 import '@/styles/global.css'
-import '@/styles/lqip.css'
-import '@/styles/markdown.css'
 import '@/styles/transition.css'
 
 interface Props {
@@ -29,6 +25,7 @@ interface Props {
   supportedLangs?: Language[]
   noindex?: boolean
   hasMath?: boolean
+  hasProse?: boolean
   article?: {
     type: 'Article' | 'BlogPosting'
     published?: Date
@@ -46,6 +43,7 @@ const {
   supportedLangs = [],
   noindex = false,
   hasMath = false,
+  hasProse = false,
   article,
 } = Astro.props
 const { currentLang, isPost, isNote, isJournal } = getPageInfo(Astro.url.pathname)
@@ -65,7 +63,7 @@ const skipToContentLabel = currentUI.ariaSkipToContent
     isArticle ? 'scroll-smooth' : '',
   ]}
 >
-  <Head {postTitle} {postDescription} {postSlug} {supportedLangs} {noindex} {hasMath} {article} />
+  <Head {postTitle} {postDescription} {postSlug} {supportedLangs} {noindex} {hasMath} {hasProse} {article} />
   {/*
     Body acts as the mobile content column (centered max-width with padding).
     On mobile body is a flex column and landmarks follow natural DOM order:

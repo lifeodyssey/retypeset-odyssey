@@ -60,6 +60,7 @@ const wordCount = typeof remarkPluginFrontmatter.words === 'number' && remarkPlu
   postSlug={`journals/${journal.id}`}
   supportedLangs={supportedLangs}
   hasMath={Boolean(remarkPluginFrontmatter?.hasMath)}
+  hasProse
   article={{
     type: 'Article',
     published: journal.data.published,
