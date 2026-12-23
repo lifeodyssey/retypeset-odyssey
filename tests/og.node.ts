@@ -1,5 +1,5 @@
 import type { AstroConfig } from 'astro'
-import type { OGImageOptions } from 'astro-og-canvas'
+import type { OGImageOptions } from '../src/utils/og-cache.ts'
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises'
@@ -9,6 +9,7 @@ import process from 'node:process'
 import { test } from 'node:test'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import sharp from 'sharp'
 import retypeset from '../integration.ts'
 import {
   computeOgCacheKey,
@@ -20,6 +21,7 @@ import {
   resolveOgCacheDir,
   writeCachedOgImage,
 } from '../src/utils/og-cache.ts'
+import { renderOgImagesInPool, toOgSlug } from '../src/utils/og-renderer.ts'
 
 const execFileAsync = promisify(execFile)
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -331,4 +333,77 @@ test('getOgCacheFileName uses lowercase format extension', async (t) => {
     createFileHashCache(),
   )
   assert.match(fileName, /^[0-9a-f]{64}\.png$/)
+})
+
+test('worker-pool batch renderer emits valid 1200x630 multilingual PNGs without WASM encodeToBytes and cleans up workers', async () => {
+  // Guard against regressions back to WASM PNG encoding.
+  const workerSource = await readFile(join(REPO_ROOT, 'src/utils/og-worker.ts'), 'utf8')
+  assert.equal(
+    workerSource.includes('encodeToBytes'),
+    false,
+    'og-worker.ts must encode PNGs via sharp instead of WASM encodeToBytes',
+  )
+  assert.ok(
+    workerSource.includes('readPixels'),
+    'og-worker.ts must extract raw RGBA pixels with readPixels',
+  )
+
+  // Verify dot-segment slug preservation for locale suffixes.
+  assert.equal(toOgSlug('site'), 'site.png')
+  assert.equal(toOgSlug('hello-world.md'), 'hello-world.png')
+  assert.equal(toOgSlug('hello-world.en.md'), 'hello-world.en.png')
+  assert.equal(toOgSlug('notes/sample.ja.md'), 'notes/sample.ja.png')
+  assert.equal(toOgSlug('journals/entry.md'), 'journals/entry.png')
+
+  // Empty batch must not spawn any worker threads.
+  const emptyResult = await renderOgImagesInPool([])
+  assert.equal(emptyResult.size, 0)
+
+  const fonts = [
+    join(REPO_ROOT, 'assets/og-fonts/NotoSansSC-Bold.otf'),
+    join(REPO_ROOT, 'assets/og-fonts/NotoSansSC-Regular.otf'),
+  ]
+  const logo = { path: join(REPO_ROOT, 'public/icons/og-logo.png'), size: [250] as [number] }
+
+  const makeOptions = (title: string, description: string): OGImageOptions => ({
+    cacheDir: false,
+    title,
+    description,
+    logo,
+    border: { color: [242, 241, 245], width: 20 },
+    font: {
+      title: { families: ['Noto Sans SC'], weight: 'Bold', color: [34, 33, 36], lineHeight: 1.5 },
+      description: { families: ['Noto Sans SC'], color: [72, 71, 74], lineHeight: 1.5 },
+    },
+    fonts,
+    bgGradient: [[242, 241, 245]],
+  })
+
+  const tasks = [
+    { key: 'zh.png', options: makeOptions('《乡土中国》摘录与笔记', '费孝通关于中国基层社会结构的经典著作笔记') },
+    { key: 'en.png', options: makeOptions('Building a Fast Blog', 'Parallel CanvasKit layout with Sharp PNG encoding & worker threads.') },
+    { key: 'ja.png', options: makeOptions('多言語ブログ構築記', '中国語・英語・日本語に対応した静的サイトの高速化記録です。') },
+    { key: 'site.png', options: makeOptions('Retypeset Odyssey', 'A clean multilingual Astro blog theme.') },
+  ]
+
+  const workersBefore = process.getActiveResourcesInfo().filter(name => name === 'Worker').length
+  const rendered = await renderOgImagesInPool(tasks, { themeRoot: REPO_ROOT })
+  const workersAfter = process.getActiveResourcesInfo().filter(name => name === 'Worker').length
+
+  assert.equal(
+    workersAfter,
+    workersBefore,
+    'renderOgImagesInPool must terminate all worker threads after batch completion',
+  )
+  assert.equal(rendered.size, tasks.length)
+
+  for (const task of tasks) {
+    const bytes = rendered.get(task.key)
+    assert.ok(bytes, `missing rendered PNG for ${task.key}`)
+    assertValidPng(bytes, task.key)
+    const metadata = await sharp(bytes).metadata()
+    assert.equal(metadata.format, 'png', `${task.key} must be PNG format`)
+    assert.equal(metadata.width, 1200, `${task.key} width must be 1200`)
+    assert.equal(metadata.height, 630, `${task.key} height must be 630`)
+  }
 })
