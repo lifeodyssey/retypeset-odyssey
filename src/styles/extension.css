@@ -164,8 +164,170 @@ details[open] summary::before {
 }
 
 /* Mermaid */
-pre.mermaid svg {
+:root {
+  --mermaid-accent-info-fill: #e3effa;
+  --mermaid-accent-info-stroke: #2264a8;
+  --mermaid-accent-info-text: #14385c;
+
+  --mermaid-accent-warn-fill: #faefd7;
+  --mermaid-accent-warn-stroke: #94620a;
+  --mermaid-accent-warn-text: #4f3205;
+
+  --mermaid-accent-success-fill: #e1f3e8;
+  --mermaid-accent-success-stroke: #237347;
+  --mermaid-accent-success-text: #134028;
+
+  --mermaid-accent-danger-fill: #fce4e4;
+  --mermaid-accent-danger-stroke: #b82828;
+  --mermaid-accent-danger-text: #661212;
+
+  --mermaid-accent-neutral-fill: #eee6f7;
+  --mermaid-accent-neutral-stroke: #6c4899;
+  --mermaid-accent-neutral-text: #382154;
+
+  --mermaid-cluster-info-fill: #edf4fc;
+  --mermaid-cluster-info-stroke: #2264a8;
+  --mermaid-cluster-info-text: #14385c;
+
+  --mermaid-cluster-danger-fill: #fdf0f0;
+  --mermaid-cluster-danger-stroke: #b82828;
+  --mermaid-cluster-danger-text: #661212;
+
+  --mermaid-cluster-neutral-fill: #efedf2;
+  --mermaid-cluster-neutral-stroke: #7a7880;
+  --mermaid-cluster-neutral-text: #353437;
+}
+
+html.dark {
+  --mermaid-accent-info-fill: #1b2e42;
+  --mermaid-accent-info-stroke: #6eb2f7;
+  --mermaid-accent-info-text: #e6f1fc;
+
+  --mermaid-accent-warn-fill: #3b2e16;
+  --mermaid-accent-warn-stroke: #e3b34c;
+  --mermaid-accent-warn-text: #fbf0d9;
+
+  --mermaid-accent-success-fill: #193626;
+  --mermaid-accent-success-stroke: #63c78e;
+  --mermaid-accent-success-text: #e2f7eb;
+
+  --mermaid-accent-danger-fill: #421e21;
+  --mermaid-accent-danger-stroke: #f27979;
+  --mermaid-accent-danger-text: #fde8e8;
+
+  --mermaid-accent-neutral-fill: #2f253d;
+  --mermaid-accent-neutral-stroke: #b291e0;
+  --mermaid-accent-neutral-text: #f0e8fa;
+
+  --mermaid-cluster-info-fill: #182534;
+  --mermaid-cluster-info-stroke: #6eb2f7;
+  --mermaid-cluster-info-text: #e6f1fc;
+
+  --mermaid-cluster-danger-fill: #32191c;
+  --mermaid-cluster-danger-stroke: #f27979;
+  --mermaid-cluster-danger-text: #fde8e8;
+
+  --mermaid-cluster-neutral-fill: #28272b;
+  --mermaid-cluster-neutral-stroke: #8e8c94;
+  --mermaid-cluster-neutral-text: #e6e5e8;
+}
+
+:is(pre.mermaid, .mermaid-diagram) svg {
   --at-apply: 'mx-auto';
+}
+
+/* Semantic Mermaid classes (scoped to forced-colors: none so high-contrast system colors are never trapped by !important) */
+@media (forced-colors: none) {
+  :is(pre.mermaid, .mermaid-diagram) svg .node.accent-info {
+    --mermaid-node-fill: var(--mermaid-accent-info-fill);
+    --mermaid-node-stroke: var(--mermaid-accent-info-stroke);
+    --mermaid-node-text: var(--mermaid-accent-info-text);
+  }
+  :is(pre.mermaid, .mermaid-diagram) svg .node.accent-warn {
+    --mermaid-node-fill: var(--mermaid-accent-warn-fill);
+    --mermaid-node-stroke: var(--mermaid-accent-warn-stroke);
+    --mermaid-node-text: var(--mermaid-accent-warn-text);
+  }
+  :is(pre.mermaid, .mermaid-diagram) svg .node.accent-success {
+    --mermaid-node-fill: var(--mermaid-accent-success-fill);
+    --mermaid-node-stroke: var(--mermaid-accent-success-stroke);
+    --mermaid-node-text: var(--mermaid-accent-success-text);
+  }
+  :is(pre.mermaid, .mermaid-diagram) svg .node.accent-danger {
+    --mermaid-node-fill: var(--mermaid-accent-danger-fill);
+    --mermaid-node-stroke: var(--mermaid-accent-danger-stroke);
+    --mermaid-node-text: var(--mermaid-accent-danger-text);
+  }
+  :is(pre.mermaid, .mermaid-diagram) svg .node.accent-neutral {
+    --mermaid-node-fill: var(--mermaid-accent-neutral-fill);
+    --mermaid-node-stroke: var(--mermaid-accent-neutral-stroke);
+    --mermaid-node-text: var(--mermaid-accent-neutral-text);
+  }
+
+  :is(pre.mermaid, .mermaid-diagram) svg .node:is(.accent-info, .accent-warn, .accent-success, .accent-danger, .accent-neutral) > rect,
+  :is(pre.mermaid, .mermaid-diagram) svg .node:is(.accent-info, .accent-warn, .accent-success, .accent-danger, .accent-neutral) > polygon,
+  :is(pre.mermaid, .mermaid-diagram) svg .node:is(.accent-info, .accent-warn, .accent-success, .accent-danger, .accent-neutral) > path,
+  :is(pre.mermaid, .mermaid-diagram) svg .node:is(.accent-info, .accent-warn, .accent-success, .accent-danger, .accent-neutral) > circle,
+  :is(pre.mermaid, .mermaid-diagram) svg .node:is(.accent-info, .accent-warn, .accent-success, .accent-danger, .accent-neutral) > ellipse,
+  :is(pre.mermaid, .mermaid-diagram) svg .node:is(.accent-info, .accent-warn, .accent-success, .accent-danger, .accent-neutral) .label-container,
+  :is(pre.mermaid, .mermaid-diagram) svg .node:is(.accent-info, .accent-warn, .accent-success, .accent-danger, .accent-neutral) .label-container path {
+    fill: var(--mermaid-node-fill) !important;
+    stroke: var(--mermaid-node-stroke) !important;
+  }
+
+  :is(pre.mermaid, .mermaid-diagram) svg .node:is(.accent-info, .accent-warn, .accent-success, .accent-danger, .accent-neutral) :is(.nodeLabel, .label, span, p, text, tspan) {
+    color: var(--mermaid-node-text) !important;
+    fill: var(--mermaid-node-text) !important;
+  }
+
+  :is(pre.mermaid, .mermaid-diagram) svg .cluster.cluster-info {
+    --mermaid-cluster-fill: var(--mermaid-cluster-info-fill);
+    --mermaid-cluster-stroke: var(--mermaid-cluster-info-stroke);
+    --mermaid-cluster-text: var(--mermaid-cluster-info-text);
+  }
+  :is(pre.mermaid, .mermaid-diagram) svg .cluster.cluster-danger {
+    --mermaid-cluster-fill: var(--mermaid-cluster-danger-fill);
+    --mermaid-cluster-stroke: var(--mermaid-cluster-danger-stroke);
+    --mermaid-cluster-text: var(--mermaid-cluster-danger-text);
+  }
+  :is(pre.mermaid, .mermaid-diagram) svg .cluster.cluster-neutral {
+    --mermaid-cluster-fill: var(--mermaid-cluster-neutral-fill);
+    --mermaid-cluster-stroke: var(--mermaid-cluster-neutral-stroke);
+    --mermaid-cluster-text: var(--mermaid-cluster-neutral-text);
+  }
+
+  :is(pre.mermaid, .mermaid-diagram) svg .cluster:is(.cluster-info, .cluster-danger, .cluster-neutral) > rect {
+    fill: var(--mermaid-cluster-fill) !important;
+    stroke: var(--mermaid-cluster-stroke) !important;
+  }
+
+  :is(pre.mermaid, .mermaid-diagram) svg .cluster:is(.cluster-info, .cluster-danger, .cluster-neutral) .cluster-label :is(.nodeLabel, span, p, text, tspan) {
+    color: var(--mermaid-cluster-text) !important;
+    fill: var(--mermaid-cluster-text) !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(pre.mermaid, .mermaid-diagram) svg {
+    forced-color-adjust: auto;
+  }
+
+  :is(pre.mermaid, .mermaid-diagram) svg .node > rect,
+  :is(pre.mermaid, .mermaid-diagram) svg .node > polygon,
+  :is(pre.mermaid, .mermaid-diagram) svg .node > path,
+  :is(pre.mermaid, .mermaid-diagram) svg .node > circle,
+  :is(pre.mermaid, .mermaid-diagram) svg .node > ellipse,
+  :is(pre.mermaid, .mermaid-diagram) svg .node .label-container,
+  :is(pre.mermaid, .mermaid-diagram) svg .cluster > rect {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  :is(pre.mermaid, .mermaid-diagram) svg .node :is(.nodeLabel, .label, span, p, text, tspan),
+  :is(pre.mermaid, .mermaid-diagram) svg .cluster .cluster-label :is(.nodeLabel, span, p, text, tspan) {
+    color: CanvasText;
+    fill: CanvasText;
+  }
 }
 
 /* KaTeX Overflow Fix */
