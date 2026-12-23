@@ -80,6 +80,17 @@
   --at-apply: 'mb-4';
 }
 
+/* Embedded Iframes */
+.heti :where(iframe:not(.no-heti *):not(.no-heti)) {
+  --at-apply: 'max-w-full';
+}
+@supports (aspect-ratio: attr(width number) / attr(height number)) {
+  .heti :where(iframe[width][height]:not([width*="%"]):not([height*="%"]):not(.no-heti *):not(.no-heti)) {
+    height: auto;
+    aspect-ratio: attr(width number) / attr(height number);
+  }
+}
+
 /* Code Blocks */
 .heti :where(pre) {
   --at-apply: 'overflow-auto uno-round-border px-4 py-3 bg-secondary/5!';
