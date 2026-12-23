@@ -152,9 +152,15 @@ test('renders valid leaf directives with preserved DOM structure, classes, SVG i
   assert.equal(card.querySelector('.gc-repo-title strong')?.textContent, 'retypeset-odyssey')
   assert.equal(card.querySelector('.gc-repo-description')?.textContent, 'Loading repository data...')
   assert.equal(card.querySelectorAll('svg').length, 4)
-  assert.equal(card.querySelector('.gc-stars-count')?.getAttribute('aria-label'), 'Stars count')
-  assert.equal(card.querySelector('.gc-forks-count')?.getAttribute('aria-label'), 'Forks count')
-  assert.equal(card.querySelector('.gc-license-info')?.getAttribute('aria-label'), 'License')
+  const starsCount = card.querySelector('.gc-stars-count')
+  const forksCount = card.querySelector('.gc-forks-count')
+  const licenseInfo = card.querySelector('.gc-license-info')
+  assert.equal(starsCount?.hasAttribute('aria-label'), false)
+  assert.equal(forksCount?.hasAttribute('aria-label'), false)
+  assert.equal(licenseInfo?.hasAttribute('aria-label'), false)
+  const srOnlyLabels = card.querySelectorAll('.gc-info-bar > span.sr-only').map(el => el.textContent.trim())
+  assert.deepEqual(srOnlyLabels, ['Stars:', 'Forks:', 'License:'])
+  assert.equal(card.querySelector('.gc-info-bar')?.textContent.trim().replace(/\s+/g, ' '), 'Stars: -- Forks: -- License: --')
 
   // YouTube
   const ytHtml = await renderMarkdown('::youtube{id="dQw4w9WgXcQ"}')
@@ -179,10 +185,24 @@ test('renders valid leaf directives with preserved DOM structure, classes, SVG i
   const tweetQuote = parse(tweetHtml).querySelector('figure > blockquote.twitter-tweet')
   assert.ok(tweetQuote, 'tweet directive must render figure > blockquote.twitter-tweet')
   assert.equal(tweetQuote.getAttribute('data-dnt'), 'true')
+  const tweetLink = tweetQuote.querySelector('a')
   assert.equal(
-    tweetQuote.querySelector('a')?.getAttribute('href'),
+    tweetLink?.getAttribute('href'),
     'https://twitter.com/astrodotbuild/status/1234567890',
   )
+  assert.equal(
+    tweetLink?.textContent,
+    'View post on X (https://twitter.com/astrodotbuild/status/1234567890)',
+  )
+
+  const multiTweetHtml = await renderMarkdown([
+    '::tweet{url="https://x.com/astrodotbuild/status/111"}',
+    '',
+    '::tweet{url="https://x.com/astrodotbuild/status/222"}',
+  ].join('\n'))
+  const multiTweetLinks = parse(multiTweetHtml).querySelectorAll('blockquote.twitter-tweet > a')
+  assert.equal(multiTweetLinks.length, 2)
+  assert.notEqual(multiTweetLinks[0].textContent, multiTweetLinks[1].textContent)
 
   // CodePen
   const cpHtml = await renderMarkdown('::codepen{url="https://codepen.io/chriscoyier/pen/gfdDu?editors=1010"}')

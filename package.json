@@ -89,7 +89,8 @@
     "test:gallery-wheel": "tsx --test tests/gallery-wheel.node.ts",
     "test:audit-fixes": "tsx --test tests/audit-fixes.node.ts",
     "test:feed-images": "tsx --test tests/feed-images.node.ts",
-    "test:markdown-processor": "tsx --test tests/markdown-processor.node.ts"
+    "test:markdown-processor": "tsx --test tests/markdown-processor.node.ts",
+    "test:variant-group": "tsx --test tests/unocss-variant-group.node.ts"
   },
   "dependencies": {
     "@astrojs/markdown-satteri": "^0.5.0",

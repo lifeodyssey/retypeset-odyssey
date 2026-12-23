@@ -99,6 +99,9 @@ jobs:
       - name: Test Satteri markdown processor integration and pipeline
         run: pnpm test:markdown-processor
 
+      - name: Test UnoCSS variant-group transformer sourcemap skipping
+        run: pnpm test:variant-group
+
       - name: Cache Open Graph images
         uses: actions/cache@v4
         with:
