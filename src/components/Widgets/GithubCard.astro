@@ -8,6 +8,7 @@ interface GithubRepoData {
 }
 
 const compactNumberFormat = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
+const initializedCards = new WeakSet<HTMLElement>()
 
 // Fetch repository data from GitHub API with caching
 async function fetchRepoData(repo: string): Promise<GithubRepoData | null> {
@@ -102,9 +103,14 @@ function setupGithubCards() {
   }
 
   cards.forEach((card) => {
+    if (initializedCards.has(card)) {
+      return
+    }
+    initializedCards.add(card)
     loadRepoData(card)
   })
 }
 
 document.addEventListener('astro:page-load', setupGithubCards)
+setupGithubCards()
 </script>

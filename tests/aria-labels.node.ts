@@ -202,9 +202,7 @@ test('built static HTML outputs localized aria-label attributes for zh, en, and 
     assert.equal(homeDoc.querySelector('#theme-toggle-button')?.getAttribute('aria-label'), expected.ariaToggleTheme)
     assert.equal(homeDoc.querySelector('#search-modal')?.getAttribute('aria-label'), expected.search)
     assert.equal(homeDoc.querySelector('#close-search-modal')?.getAttribute('aria-label'), expected.ariaClose)
-    assert.equal(homeDoc.querySelector('#image-zoom-dialog')?.getAttribute('aria-label'), expected.ariaImageViewer)
-    assert.equal(homeDoc.querySelector('#image-zoom-dialog')?.getAttribute('data-viewer-label'), expected.ariaImageViewer)
-    assert.equal(homeDoc.querySelector('#image-zoom-dialog .zoom-close')?.getAttribute('aria-label'), expected.ariaClose)
+    assert.equal(homeDoc.querySelector('#image-zoom-dialog'), null)
     assert.equal(homeDoc.querySelector('.skip-link')?.text.trim(), expected.ariaSkipToContent)
 
     const timelineDoc = parse(readFileSync(resolve(DIST_DIR, timeline), 'utf-8'))

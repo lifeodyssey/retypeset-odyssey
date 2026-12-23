@@ -146,3 +146,6 @@ jobs:
 
       - name: Test production HTML audit fixes
         run: pnpm test:audit-fixes
+
+      - name: Test optional widget build-time gating
+        run: pnpm test:widget-gating

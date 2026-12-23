@@ -16,9 +16,6 @@ test('production pages include skip-to-content link, main landmark id, and exact
       rssHref: '/rss.xml',
       atomHref: '/atom.xml',
       ogLocale: 'zh_CN',
-      copyLabel: '复制代码',
-      copiedLabel: '代码已复制到剪贴板',
-      copyFailedLabel: '复制代码失败',
     },
     {
       file: 'en.html',
@@ -28,9 +25,6 @@ test('production pages include skip-to-content link, main landmark id, and exact
       rssHref: '/en/rss.xml',
       atomHref: '/en/atom.xml',
       ogLocale: 'en_US',
-      copyLabel: 'Copy code',
-      copiedLabel: 'Code copied to clipboard',
-      copyFailedLabel: 'Failed to copy code',
     },
     {
       file: 'ja.html',
@@ -40,13 +34,10 @@ test('production pages include skip-to-content link, main landmark id, and exact
       rssHref: '/ja/rss.xml',
       atomHref: '/ja/atom.xml',
       ogLocale: 'ja_JP',
-      copyLabel: 'コードをコピー',
-      copiedLabel: 'コードをクリップボードにコピーしました',
-      copyFailedLabel: 'コードのコピーに失敗しました',
     },
   ]
 
-  for (const { file, skipText, navHref, rssHref, atomHref, ogLocale, copyLabel, copiedLabel, copyFailedLabel } of pages) {
+  for (const { file, skipText, navHref, rssHref, atomHref, ogLocale } of pages) {
     const html = parse(await readFile(new URL(`../dist/${file}`, import.meta.url), 'utf8'))
 
     const skipLink = html.querySelector('a.skip-link')
@@ -111,19 +102,12 @@ test('production pages include skip-to-content link, main landmark id, and exact
       assert.ok(classes.includes('min-h-6'), `${file} ${selector} must include min-h-6 for 24px target height`)
     }
 
-    // Code copy live region a11y attributes (WCAG 2.2 SC 4.1.3)
-    const copyStatus = html.querySelector('#code-copy-status')
-    assert.ok(copyStatus, `${file} must render persistent #code-copy-status live region`)
-    assert.equal(copyStatus.getAttribute('role'), 'status')
-    assert.equal(copyStatus.getAttribute('aria-live'), 'polite')
-    assert.equal(copyStatus.getAttribute('aria-atomic'), 'true')
-    assert.ok(
-      copyStatus.classNames.split(/\s+/).includes('sr-only'),
-      `${file} #code-copy-status must have sr-only class`,
+    // CodeCopyButton is gated on pages with code blocks and omitted on homepages
+    assert.equal(
+      html.querySelector('#code-copy-status'),
+      null,
+      `${file} must omit #code-copy-status when page has no code blocks`,
     )
-    assert.equal(copyStatus.getAttribute('data-copy-label'), copyLabel)
-    assert.equal(copyStatus.getAttribute('data-copied-label'), copiedLabel)
-    assert.equal(copyStatus.getAttribute('data-copy-failed-label'), copyFailedLabel)
   }
 })
 
