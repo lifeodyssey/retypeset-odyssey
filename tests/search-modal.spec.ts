@@ -179,19 +179,19 @@ test.describe('Search modal keyboard focus, close focus restoration, and input l
     const cases = [
       {
         path: '/',
-        matchingQuery: 'Life',
+        matchingQuery: '关于',
         noMatchQuery: 'zzznomatch99999',
         expectedZeroPattern: /未找到|没有找到|0/,
       },
       {
         path: '/en',
-        matchingQuery: 'Life',
+        matchingQuery: 'About',
         noMatchQuery: 'zzznomatch99999',
         expectedZeroPattern: /no results/i,
       },
       {
         path: '/ja',
-        matchingQuery: 'Life',
+        matchingQuery: '概要',
         noMatchQuery: 'zzznomatch99999',
         expectedZeroPattern: /一致する情報はありませんでした|見つかりません|0/,
       },
@@ -306,19 +306,19 @@ test.describe('Search modal keyboard focus, close focus restoration, and input l
     const cases = [
       {
         path: '/search',
-        matchingQuery: 'Life',
+        matchingQuery: '关于',
         noMatchQuery: 'zzznomatch99999',
         expectedZeroPattern: /未找到|没有找到|0/,
       },
       {
         path: '/en/search',
-        matchingQuery: 'Life',
+        matchingQuery: 'About',
         noMatchQuery: 'zzznomatch99999',
         expectedZeroPattern: /no results/i,
       },
       {
         path: '/ja/search',
-        matchingQuery: 'Life',
+        matchingQuery: '概要',
         noMatchQuery: 'zzznomatch99999',
         expectedZeroPattern: /一致する情報はありませんでした|見つかりません|0/,
       },

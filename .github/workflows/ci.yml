@@ -146,3 +146,6 @@ jobs:
 
       - name: Test production HTML audit fixes
         run: pnpm test:audit-fixes
+
+      - name: Test Pagefind template scoping attributes
+        run: pnpm test:pagefind-scoping

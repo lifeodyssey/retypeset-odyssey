@@ -83,10 +83,13 @@ const skipToContentLabel = currentUI.ariaSkipToContent
       'lg:(block max-w-none mx-0 p-0 overflow-x-visible)',
     ]}
   >
-    <a href="#main-content" class="skip-link">
+    <a href="#main-content" class="skip-link" data-pagefind-ignore>
       {skipToContentLabel}
     </a>
-    <div class="site-rail lg:uno-desktop-rail max-lg:(grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2.5) lg:after:(mt-auto content-empty)">
+    <div
+      class="site-rail lg:uno-desktop-rail max-lg:(grid grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2.5) lg:after:(mt-auto content-empty)"
+      data-pagefind-ignore
+    >
       <Header />
       <Navbar />
       <Button supportedLangs={supportedLangs} />
