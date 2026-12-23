@@ -89,7 +89,8 @@
     "test:gallery-wheel": "tsx --test tests/gallery-wheel.node.ts",
     "test:audit-fixes": "tsx --test tests/audit-fixes.node.ts",
     "test:feed-images": "tsx --test tests/feed-images.node.ts",
-    "test:mermaid": "tsx --test tests/mermaid-build-time.node.ts"
+    "test:mermaid": "tsx --test tests/mermaid-build-time.node.ts",
+    "test:variant-group": "tsx --test tests/unocss-variant-group.node.ts"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.2",

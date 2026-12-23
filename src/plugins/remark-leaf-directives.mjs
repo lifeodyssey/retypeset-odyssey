@@ -124,11 +124,14 @@ const embedHandlers = {
         h('p', { className: ['gc-repo-description'] }, [text('Loading repository data...')]),
         h('div', { className: ['gc-info-bar'] }, [
           svgIcon('gc-info-icon', 16, STARS_ICON_PATH),
-          h('span', { className: ['gc-stars-count'], ariaLabel: 'Stars count' }, [text('--')]),
+          h('span', { className: ['sr-only'] }, [text(' Stars: ')]),
+          h('span', { className: ['gc-stars-count'] }, [text('--')]),
           svgIcon('gc-info-icon', 16, FORKS_ICON_PATH),
-          h('span', { className: ['gc-forks-count'], ariaLabel: 'Forks count' }, [text('--')]),
+          h('span', { className: ['sr-only'] }, [text(' Forks: ')]),
+          h('span', { className: ['gc-forks-count'] }, [text('--')]),
           svgIcon('gc-info-icon', 16, LICENSE_ICON_PATH),
-          h('span', { className: ['gc-license-info'], ariaLabel: 'License' }, [text('--')]),
+          h('span', { className: ['sr-only'] }, [text(' License: ')]),
+          h('span', { className: ['gc-license-info'] }, [text('--')]),
         ]),
       ],
     }
@@ -206,7 +209,7 @@ const embedHandlers = {
       hProperties: {},
       hChildren: [
         h('blockquote', { className: ['twitter-tweet'], dataDnt: 'true' }, [
-          h('a', { href: tweetUrl }),
+          h('a', { href: tweetUrl }, [text(`View post on X (${tweetUrl})`)]),
         ]),
       ],
     }

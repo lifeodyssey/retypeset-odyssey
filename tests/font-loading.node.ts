@@ -85,51 +85,62 @@ test('standalone font-cjk CSS asset contains all 69 EarlySummer rules with font-
   assert.equal(swapDescriptors.length, 69, `font-cjk CSS must preserve font-display: swap on all 69 rules, found ${swapDescriptors.length}`)
 })
 
-test('HTML pages load font-cjk CSS asynchronously with noscript fallback and scope subset preload to CJK locales', async () => {
+test('HTML pages gate font-cjk CSS and subset preload to CJK locales and omit decorative or unused serif preloads', async () => {
   const astroFiles = await readdir(ASTRO_DIR)
   const cjkCssFile = astroFiles.find(file => /^font-cjk\.[^/]+\.css$/.test(file))
   assert.ok(cjkCssFile, 'dist/_astro must contain a standalone font-cjk.*.css asset')
   const expectedHref = `/_astro/${cjkCssFile}`
 
   const pages = [
-    { file: 'index.html', expectSubsetPreload: true },
-    { file: 'ja.html', expectSubsetPreload: true },
-    { file: 'en.html', expectSubsetPreload: false },
+    { file: 'index.html', expectCjkAssets: true },
+    { file: 'ja.html', expectCjkAssets: true },
+    { file: 'en.html', expectCjkAssets: false },
   ]
 
-  for (const { file, expectSubsetPreload } of pages) {
+  for (const { file, expectCjkAssets } of pages) {
     const rawHtml = await readFile(new URL(file, DIST_DIR), 'utf8')
     const html = parse(rawHtml)
 
-    const snellBoldPreload = html.querySelector('head link[rel="preload"][href*="Snell-Bold-SF.woff2"]')
-    assert.equal(snellBoldPreload, null, `${file} must NOT preload unused Snell-Bold-SF.woff2`)
+    for (const excludedFont of [
+      'Snell-Bold-SF.woff2',
+      'Snell-Black-SF.woff2',
+      'STIX-Italic-VF.woff2',
+      'STIX-VF.woff2',
+    ]) {
+      const preload = html.querySelector(`head link[rel="preload"][href*="${excludedFont}"]`)
+      assert.equal(preload, null, `${file} must NOT preload ${excludedFont} under default sans config`)
+    }
 
     const subsetPreload = html.querySelector('head link[rel="preload"][href*="EarlySummer-VF-Subset.woff2"]')
-    if (expectSubsetPreload) {
-      assert.ok(subsetPreload, `${file} (CJK locale) must preload EarlySummer-VF-Subset.woff2`)
-      assert.equal(subsetPreload.getAttribute('as'), 'font')
-      assert.equal(subsetPreload.getAttribute('type'), 'font/woff2')
-    }
-    else {
-      assert.equal(subsetPreload, null, `${file} (non-CJK locale) must NOT preload EarlySummer-VF-Subset.woff2`)
-    }
-
     const asyncLink = html.querySelector(`head link[rel="stylesheet"][href="${expectedHref}"][media="print"][data-async-stylesheet]`)
-    assert.ok(asyncLink, `${file} must load ${expectedHref} asynchronously with media="print" and data-async-stylesheet`)
-    assert.equal(asyncLink.getAttribute('onload'), undefined, `${file} must not use an inline onload handler on ${expectedHref}`)
-
-    const hasStylesheetActivator = html
-      .querySelectorAll('head script')
-      .some(script => script.rawText.includes('data-async-stylesheet'))
-    assert.ok(hasStylesheetActivator, `${file} must include a CSP-safe script to activate deferred stylesheets`)
-
+    const anyCjkLink = html.querySelector('head link[rel="stylesheet"][href*="font-cjk"]')
     const noscriptHasFallback = html
       .querySelectorAll('head noscript')
       .some((el) => {
         const inner = parse(el.innerHTML)
         return inner.querySelector(`link[rel="stylesheet"][href="${expectedHref}"]`) !== null
       })
-    assert.ok(noscriptHasFallback, `${file} must provide a <noscript> stylesheet fallback for ${expectedHref}`)
+
+    if (expectCjkAssets) {
+      assert.ok(subsetPreload, `${file} (CJK locale) must preload EarlySummer-VF-Subset.woff2`)
+      assert.equal(subsetPreload.getAttribute('as'), 'font')
+      assert.equal(subsetPreload.getAttribute('type'), 'font/woff2')
+
+      assert.ok(asyncLink, `${file} (CJK locale) must load ${expectedHref} asynchronously with media="print" and data-async-stylesheet`)
+      assert.equal(asyncLink.getAttribute('onload'), undefined, `${file} must not use an inline onload handler on ${expectedHref}`)
+      assert.ok(noscriptHasFallback, `${file} (CJK locale) must provide a <noscript> stylesheet fallback for ${expectedHref}`)
+    }
+    else {
+      assert.equal(subsetPreload, null, `${file} (non-CJK locale) must NOT preload EarlySummer-VF-Subset.woff2`)
+      assert.equal(asyncLink, null, `${file} (non-CJK locale) must NOT load ${expectedHref}`)
+      assert.equal(anyCjkLink, null, `${file} (non-CJK locale) must NOT link any font-cjk stylesheet`)
+      assert.equal(noscriptHasFallback, false, `${file} (non-CJK locale) must NOT include a <noscript> fallback for ${expectedHref}`)
+    }
+
+    const hasStylesheetActivator = html
+      .querySelectorAll('head script')
+      .some(script => script.rawText.includes('data-async-stylesheet'))
+    assert.ok(hasStylesheetActivator, `${file} must include a CSP-safe script to activate deferred stylesheets`)
   }
 })
 
