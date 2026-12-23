@@ -356,13 +356,186 @@ test('foreground alpha regression guard flags c-secondary/70 and c-secondary/40 
   assert.ok(violations[1].darkRatio < 4.5)
 })
 
-test('Mermaid dark themeVariables in MediaEmbed.astro meet WCAG AA 4.5:1', () => {
-  const source = readFileSync(resolve(ROOT, 'src/components/Widgets/MediaEmbed.astro'), 'utf8')
-  const bgMatch = source.match(/edgeLabelBackground:\s*'(#[0-9a-fA-F]{6})'/)
-  const textMatch = source.match(/textColor:\s*'(#[0-9a-fA-F]{6})'/)
-  assert.ok(bgMatch, 'Missing edgeLabelBackground in MediaEmbed.astro')
-  assert.ok(textMatch, 'Missing textColor in MediaEmbed.astro')
+function extractMermaidThemeVariables(source: string, isDark: boolean): Record<string, string> {
+  const marker = isDark ? 'darkMode: true,' : 'darkMode: false,'
+  const start = source.indexOf(marker)
+  assert.notEqual(start, -1, `Could not locate ${marker} in MediaEmbed.astro`)
+  const end = source.indexOf('}', start)
+  assert.notEqual(end, -1, `Could not locate closing brace for ${marker}`)
+  const block = source.slice(start, end)
+  const vars: Record<string, string> = {}
+  for (const match of block.matchAll(/(\w+):\s*'(#[0-9a-f]{6})'/gi)) {
+    vars[match[1]] = match[2]
+  }
+  return vars
+}
 
-  const ratio = contrastRatio(hexToSrgb(textMatch[1]), hexToSrgb(bgMatch[1]))
-  assert.ok(ratio >= 4.5, `Mermaid dark edge label contrast ${ratio.toFixed(2)}:1 is below 4.5:1`)
+function extractCssCustomProperties(css: string, selector: string): Record<string, string> {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const re = new RegExp(`${escaped}\\s*\\{([\\s\\S]*?)\\}`, 'g')
+  const vars: Record<string, string> = {}
+  for (const match of css.matchAll(re)) {
+    for (const prop of match[1].matchAll(/(--mermaid-[a-z-]+):\s*(#[0-9a-f]{6})\s*;/gi)) {
+      vars[prop[1]] = prop[2]
+    }
+  }
+  return vars
+}
+
+function extractAtRuleBlock(css: string, headerPattern: RegExp): string | null {
+  const match = headerPattern.exec(css)
+  if (!match) {
+    return null
+  }
+  const openIdx = css.indexOf('{', match.index)
+  if (openIdx === -1) {
+    return null
+  }
+  let depth = 0
+  for (let i = openIdx; i < css.length; i++) {
+    if (css[i] === '{') {
+      depth++
+    }
+    else if (css[i] === '}') {
+      depth--
+      if (depth === 0) {
+        return css.slice(openIdx + 1, i)
+      }
+    }
+  }
+  return null
+}
+
+test('Mermaid light and dark themeVariables in MediaEmbed.astro meet WCAG 2.2 SC 1.4.3 and SC 1.4.11', () => {
+  const source = readFileSync(resolve(ROOT, 'src/components/Widgets/MediaEmbed.astro'), 'utf8')
+
+  for (const [mode, isDark] of [['light', false], ['dark', true]] as const) {
+    const vars = extractMermaidThemeVariables(source, isDark)
+    const requiredKeys = [
+      'background',
+      'primaryColor',
+      'primaryTextColor',
+      'primaryBorderColor',
+      'secondaryColor',
+      'secondaryTextColor',
+      'secondaryBorderColor',
+      'tertiaryColor',
+      'tertiaryTextColor',
+      'lineColor',
+      'textColor',
+      'mainBkg',
+      'nodeBorder',
+      'clusterBkg',
+      'clusterBorder',
+      'edgeLabelBackground',
+      'labelBackground',
+    ]
+    for (const key of requiredKeys) {
+      assert.ok(vars[key], `Missing ${mode} Mermaid themeVariable: ${key}`)
+    }
+
+    const textPairs: Array<[string, string, string]> = [
+      ['primaryTextColor on primaryColor', vars.primaryTextColor, vars.primaryColor],
+      ['primaryTextColor on mainBkg', vars.primaryTextColor, vars.mainBkg],
+      ['secondaryTextColor on secondaryColor', vars.secondaryTextColor, vars.secondaryColor],
+      ['tertiaryTextColor on tertiaryColor', vars.tertiaryTextColor, vars.tertiaryColor],
+      ['textColor on background', vars.textColor, vars.background],
+      ['textColor on edgeLabelBackground', vars.textColor, vars.edgeLabelBackground],
+      ['textColor on labelBackground', vars.textColor, vars.labelBackground],
+      ['textColor on clusterBkg', vars.textColor, vars.clusterBkg],
+    ]
+    for (const [label, fg, bg] of textPairs) {
+      const ratio = contrastRatio(hexToSrgb(fg), hexToSrgb(bg))
+      assert.ok(
+        ratio >= 4.5,
+        `Mermaid ${mode} ${label} (${fg} on ${bg}) contrast ${ratio.toFixed(2)}:1 is below 4.5:1`,
+      )
+    }
+
+    const borderPairs: Array<[string, string, string]> = [
+      ['primaryBorderColor vs background', vars.primaryBorderColor, vars.background],
+      ['primaryBorderColor vs primaryColor', vars.primaryBorderColor, vars.primaryColor],
+      ['nodeBorder vs background', vars.nodeBorder, vars.background],
+      ['nodeBorder vs mainBkg', vars.nodeBorder, vars.mainBkg],
+      ['secondaryBorderColor vs background', vars.secondaryBorderColor, vars.background],
+      ['secondaryBorderColor vs secondaryColor', vars.secondaryBorderColor, vars.secondaryColor],
+      ['clusterBorder vs background', vars.clusterBorder, vars.background],
+      ['clusterBorder vs clusterBkg', vars.clusterBorder, vars.clusterBkg],
+      ['lineColor vs background', vars.lineColor, vars.background],
+    ]
+    for (const [label, border, surface] of borderPairs) {
+      const ratio = contrastRatio(hexToSrgb(border), hexToSrgb(surface))
+      assert.ok(
+        ratio >= 3,
+        `Mermaid ${mode} ${label} (${border} vs ${surface}) contrast ${ratio.toFixed(2)}:1 is below 3.0:1`,
+      )
+    }
+  }
+})
+
+test('Mermaid semantic classes in extension.css meet WCAG 2.2 SC 1.4.3 and SC 1.4.11 in light and dark modes', () => {
+  const css = readFileSync(resolve(ROOT, 'src/styles/extension.css'), 'utf8')
+  const mediaEmbed = readFileSync(resolve(ROOT, 'src/components/Widgets/MediaEmbed.astro'), 'utf8')
+
+  const lightVars = extractCssCustomProperties(css, ':root')
+  const darkVars = extractCssCustomProperties(css, 'html.dark')
+  const lightBg = extractMermaidThemeVariables(mediaEmbed, false).background
+  const darkBg = extractMermaidThemeVariables(mediaEmbed, true).background
+
+  const semanticClasses = [
+    'accent-info',
+    'accent-warn',
+    'accent-success',
+    'accent-danger',
+    'accent-neutral',
+    'cluster-info',
+    'cluster-danger',
+    'cluster-neutral',
+  ]
+
+  for (const [mode, vars, pageBg] of [
+    ['light', lightVars, lightBg],
+    ['dark', darkVars, darkBg],
+  ] as const) {
+    for (const cls of semanticClasses) {
+      const fill = vars[`--mermaid-${cls}-fill`]
+      const stroke = vars[`--mermaid-${cls}-stroke`]
+      const text = vars[`--mermaid-${cls}-text`]
+      assert.ok(fill, `Missing ${mode} --mermaid-${cls}-fill in src/styles/extension.css`)
+      assert.ok(stroke, `Missing ${mode} --mermaid-${cls}-stroke in src/styles/extension.css`)
+      assert.ok(text, `Missing ${mode} --mermaid-${cls}-text in src/styles/extension.css`)
+
+      const textRatio = contrastRatio(hexToSrgb(text), hexToSrgb(fill))
+      assert.ok(
+        textRatio >= 4.5,
+        `Mermaid ${mode} .${cls} text contrast (${text} on ${fill}) ${textRatio.toFixed(2)}:1 is below 4.5:1`,
+      )
+
+      const strokeFillRatio = contrastRatio(hexToSrgb(stroke), hexToSrgb(fill))
+      assert.ok(
+        strokeFillRatio >= 3,
+        `Mermaid ${mode} .${cls} stroke vs fill (${stroke} vs ${fill}) ${strokeFillRatio.toFixed(2)}:1 is below 3.0:1`,
+      )
+
+      const strokeBgRatio = contrastRatio(hexToSrgb(stroke), hexToSrgb(pageBg))
+      assert.ok(
+        strokeBgRatio >= 3,
+        `Mermaid ${mode} .${cls} stroke vs background (${stroke} vs ${pageBg}) ${strokeBgRatio.toFixed(2)}:1 is below 3.0:1`,
+      )
+    }
+  }
+
+  // Must support both current pre.mermaid and PR #80 .mermaid-diagram wrappers
+  assert.match(css, /:is\(pre\.mermaid,\s*\.mermaid-diagram\)\s+svg/)
+  for (const cls of semanticClasses) {
+    assert.ok(css.includes(`.${cls}`), `Missing selector for .${cls} in src/styles/extension.css`)
+  }
+
+  // Must preserve @media (forced-colors: active) without !important traps on system colors
+  assert.match(css, /@media\s*\(forced-colors:\s*none\)/)
+  const forcedActiveBlock = extractAtRuleBlock(css, /@media\s*\(forced-colors:\s*active\)/)
+  assert.ok(forcedActiveBlock, 'Missing @media (forced-colors: active) block in src/styles/extension.css')
+  assert.doesNotMatch(forcedActiveBlock, /!important/, 'forced-colors: active rules must not use !important traps')
+  assert.match(forcedActiveBlock, /\bCanvas\b/)
+  assert.match(forcedActiveBlock, /\bCanvasText\b/)
 })
