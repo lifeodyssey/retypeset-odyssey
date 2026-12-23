@@ -617,4 +617,190 @@ test.describe('Semantic footer order, fixed right rail, and responsive layout', 
       expect(landmarkViolations, `axe violations at ${vp.width}x${vp.height}`).toEqual([])
     }
   })
+
+  test('WCAG 2.2 SC 1.4.12 & 2.4.11: desktop rail clears expanded footer and controls stay focusable and hit-testable', async ({ page }) => {
+    const textSpacingCss = `
+      * {
+        line-height: 1.5 !important;
+        letter-spacing: 0.12em !important;
+        word-spacing: 0.16em !important;
+      }
+      p {
+        margin-bottom: 2em !important;
+      }
+    `
+    const viewports = [
+      { label: 'desktop-lg-1024x768', width: 1024, height: 768 },
+      { label: 'desktop-xl-1280x800', width: 1280, height: 800 },
+      { label: 'desktop-1440x900', width: 1440, height: 900 },
+    ] as const
+    const routes = ['/', '/en'] as const
+    const controlSelectors = ['#search-button', '#language-switcher', '#theme-toggle-button'] as const
+
+    for (const vp of viewports) {
+      for (const route of routes) {
+        await page.setViewportSize({ width: vp.width, height: vp.height })
+        await page.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' })
+        await page.addStyleTag({ content: textSpacingCss })
+
+        await expect.poll(async () => {
+          return await page.evaluate(() => {
+            const rail = document.querySelector('.site-rail')
+            const footer = document.querySelector('body > footer')
+            if (!rail || !footer) {
+              return null
+            }
+            const railRect = rail.getBoundingClientRect()
+            const footerRect = footer.getBoundingClientRect()
+            return railRect.bottom - footerRect.top
+          })
+        }, { message: `rail bottom clears expanded footer at ${vp.label} (${route})` }).toBeLessThanOrEqual(0.5)
+
+        const geometry = await page.evaluate(() => {
+          const rail = document.querySelector('.site-rail') as HTMLElement | null
+          const actions = document.querySelector('.shell-actions')
+          const footer = document.querySelector('body > footer')
+          if (!rail || !actions || !footer) {
+            return null
+          }
+          const railRect = rail.getBoundingClientRect()
+          const footerRect = footer.getBoundingClientRect()
+          const actionsRect = actions.getBoundingClientRect()
+          const visibleActionsBottom = Math.min(actionsRect.bottom, railRect.bottom)
+          return {
+            railBottom: railRect.bottom,
+            footerTop: footerRect.top,
+            footerHeight: footerRect.height,
+            overlap: Math.max(0, railRect.bottom - footerRect.top),
+            visibleActionsOverlap: Math.max(0, visibleActionsBottom - footerRect.top),
+            scrollPaddingBottom: Number.parseFloat(getComputedStyle(rail).scrollPaddingBottom || '0'),
+            cssVar: document.documentElement.style.getPropertyValue('--footer-height').trim(),
+          }
+        })
+
+        expect(geometry, `geometry at ${vp.label} (${route})`).not.toBeNull()
+        expect(geometry!.footerHeight, `footer expanded under SC 1.4.12 at ${vp.label} (${route})`).toBeGreaterThan(100)
+        expect(geometry!.railBottom, `rail bottom <= footer top at ${vp.label} (${route})`).toBeLessThanOrEqual(geometry!.footerTop + 0.5)
+        expect(geometry!.overlap, `zero rail/footer overlap at ${vp.label} (${route})`).toBeLessThanOrEqual(0.5)
+        expect(geometry!.visibleActionsOverlap, `zero actions/footer overlap at ${vp.label} (${route})`).toBeLessThanOrEqual(0.5)
+        expect(geometry!.scrollPaddingBottom, `rail scroll-padding-bottom >= 8px at ${vp.label} (${route})`).toBeGreaterThanOrEqual(8)
+        expect(Number.parseFloat(geometry!.cssVar), `--footer-height matches footer height at ${vp.label} (${route})`).toBeCloseTo(geometry!.footerHeight, 0)
+
+        for (const selector of controlSelectors) {
+          const control = page.locator(selector)
+          await expect(control, `${selector} present at ${vp.label} (${route})`).toHaveCount(1)
+          await control.focus()
+          await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+
+          const focusAudit = await page.evaluate((sel) => {
+            const el = document.querySelector(sel)
+            const rail = document.querySelector('.site-rail')
+            const footer = document.querySelector('body > footer')
+            if (!el || !rail || !footer) {
+              return null
+            }
+            const rect = el.getBoundingClientRect()
+            const railRect = rail.getBoundingClientRect()
+            const footerRect = footer.getBoundingClientRect()
+            const cx = rect.left + rect.width / 2
+            const cy = rect.top + rect.height / 2
+            const hitEl = document.elementFromPoint(cx, cy)
+            return {
+              isFocused: document.activeElement === el,
+              withinRailTop: rect.top >= railRect.top - 0.5,
+              withinRailBottom: rect.bottom <= railRect.bottom + 0.5,
+              aboveFooter: rect.bottom <= footerRect.top + 0.5,
+              hit: Boolean(hitEl && (hitEl === el || el.contains(hitEl) || hitEl.closest('a, button') === el)),
+              hitFooter: Boolean(hitEl?.closest('footer')),
+            }
+          }, selector)
+
+          expect(focusAudit, `focus audit for ${selector} at ${vp.label} (${route})`).not.toBeNull()
+          expect(focusAudit!.isFocused, `${selector} is focused at ${vp.label} (${route})`).toBe(true)
+          expect(focusAudit!.withinRailTop, `${selector} visible below rail top at ${vp.label} (${route})`).toBe(true)
+          expect(focusAudit!.withinRailBottom, `${selector} visible above rail bottom at ${vp.label} (${route})`).toBe(true)
+          expect(focusAudit!.aboveFooter, `${selector} above footer at ${vp.label} (${route})`).toBe(true)
+          expect(focusAudit!.hit, `${selector} hit-testable at ${vp.label} (${route})`).toBe(true)
+          expect(focusAudit!.hitFooter, `${selector} not obscured by footer at ${vp.label} (${route})`).toBe(false)
+        }
+      }
+    }
+  })
+
+  test('Astro View Transitions keep --footer-height synced without leaking ResizeObservers and clear it below 1024px', async ({ page }) => {
+    await page.addInitScript(() => {
+      const NativeResizeObserver = window.ResizeObserver
+      const activeFooterObservers = new Set<ResizeObserver>()
+      const win = window as Window & { __getActiveFooterObserverCount?: () => number }
+      win.__getActiveFooterObserverCount = () => activeFooterObservers.size
+
+      window.ResizeObserver = class TrackedResizeObserver extends NativeResizeObserver {
+        override observe(target: Element, options?: ResizeObserverOptions) {
+          if (target.matches('body > footer')) {
+            activeFooterObservers.add(this)
+          }
+          super.observe(target, options)
+        }
+
+        override unobserve(target: Element) {
+          if (target.matches('body > footer')) {
+            activeFooterObservers.delete(this)
+          }
+          super.unobserve(target)
+        }
+
+        override disconnect() {
+          activeFooterObservers.delete(this)
+          super.disconnect()
+        }
+      }
+    })
+
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await page.goto(`${BASE_URL}/`, { waitUntil: 'networkidle' })
+
+    const readSyncState = async () => await page.evaluate(() => {
+      const footer = document.querySelector('body > footer')
+      const rail = document.querySelector('.site-rail')
+      const win = window as Window & { __getActiveFooterObserverCount?: () => number }
+      return {
+        cssVar: document.documentElement.style.getPropertyValue('--footer-height').trim(),
+        footerHeight: footer?.getBoundingClientRect().height ?? 0,
+        railBottom: rail?.getBoundingClientRect().bottom ?? 0,
+        footerTop: footer?.getBoundingClientRect().top ?? 0,
+        activeObservers: win.__getActiveFooterObserverCount?.() ?? -1,
+      }
+    })
+
+    const initial = await readSyncState()
+    expect(initial.activeObservers, 'single footer ResizeObserver on initial desktop load').toBe(1)
+    expect(Number.parseFloat(initial.cssVar), 'initial --footer-height matches footer').toBeCloseTo(initial.footerHeight, 0)
+    expect(initial.railBottom, 'initial rail clears footer').toBeLessThanOrEqual(initial.footerTop + 0.5)
+
+    // Navigate via Astro View Transitions to /en using the language switcher
+    await page.locator('#language-switcher').click()
+    await page.waitForURL(/\/en\/?$/, { timeout: 10000 })
+    await page.waitForLoadState('networkidle')
+
+    const afterNav = await readSyncState()
+    expect(afterNav.activeObservers, 'single footer ResizeObserver after View Transition').toBe(1)
+    expect(Number.parseFloat(afterNav.cssVar), '--footer-height matches footer after View Transition').toBeCloseTo(afterNav.footerHeight, 0)
+    expect(afterNav.railBottom, 'rail clears footer after View Transition').toBeLessThanOrEqual(afterNav.footerTop + 0.5)
+
+    // Narrow viewport below 1024px -> --footer-height must be cleared and observer disconnected
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await expect.poll(async () => (await readSyncState()).cssVar, {
+      message: '--footer-height cleared below 1024px',
+    }).toBe('')
+    const onTablet = await readSyncState()
+    expect(onTablet.activeObservers, 'footer ResizeObserver disconnected below 1024px').toBe(0)
+
+    // Widen back to desktop -> --footer-height and observer must be restored
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await expect.poll(async () => (await readSyncState()).activeObservers, {
+      message: 'footer ResizeObserver re-attached on desktop',
+    }).toBe(1)
+    const backOnDesktop = await readSyncState()
+    expect(Number.parseFloat(backOnDesktop.cssVar), '--footer-height restored on desktop').toBeCloseTo(backOnDesktop.footerHeight, 0)
+  })
 })
