@@ -28,9 +28,45 @@ import { remarkHasMath } from './src/plugins/remark-has-math.mjs'
 import { remarkLeafDirectives } from './src/plugins/remark-leaf-directives.mjs'
 import { remarkReadingTime } from './src/plugins/remark-reading-time.mjs'
 import { generateFeedImagesVirtualModule } from './src/utils/feed-images'
+import { createImageDimensionsResolver, resolveImageDimensionsConfig } from './src/utils/image-dimensions.mjs'
 import { addXDefaultSitemapLink, shouldIncludeInSitemap } from './src/utils/sitemap'
 import { buildLastmodMap } from './src/utils/sitemap-lastmod'
 import { copyMissingThemeAssets, createThemeAssetsMiddleware } from './static-assets'
+
+export interface ImageDimensionsOptions {
+  /**
+   * Path to the persistent JSON cache file for resolved image dimensions.
+   *
+   * - Absolute path: used as-is.
+   * - Relative path: resolved against the consumer project root.
+   * - `false`: disables on-disk caching (still deduplicates in-memory during a build).
+   * - Omitted: defaults to `.astro/image-dimensions.json` under the project root
+   *   (can still be overridden via `RETYPESET_IMAGE_DIMENSIONS_CACHE`).
+   */
+  cachePath?: string | false
+  /**
+   * Whether to probe remote `http://` and `https://` images on cache miss.
+   * Set to `false` for cache-only offline mode or air-gapped environments
+   * (can also be disabled via `RETYPESET_IMAGE_DIMENSIONS_OFFLINE=1` or
+   * `RETYPESET_IMAGE_DIMENSIONS_REMOTE=false`).
+   */
+  remote?: boolean
+  /**
+   * Enable or disable build-time image dimension resolution.
+   * Defaults to `true` (can be disabled via `RETYPESET_IMAGE_DIMENSIONS=false`).
+   */
+  enabled?: boolean
+  /**
+   * Per-request timeout in milliseconds for remote image header probes.
+   * Defaults to `5000`.
+   */
+  timeoutMs?: number
+  /**
+   * Maximum concurrent remote image header probes.
+   * Defaults to `8`.
+   */
+  concurrency?: number
+}
 
 interface RetypesetOptions {
   /**
@@ -51,6 +87,14 @@ interface RetypesetOptions {
    *   (can still be overridden at runtime via `RETYPESET_OG_CACHE_DIR`).
    */
   ogCacheDir?: string | false
+  /**
+   * Build-time image dimension resolution and disk cache configuration.
+   *
+   * - `false`: disables dimension resolution.
+   * - Object: configures cache path, offline/cache-only mode, timeout, and concurrency.
+   * - Omitted: enabled with `.astro/image-dimensions.json` cache.
+   */
+  imageDimensions?: boolean | ImageDimensionsOptions
 }
 
 /**
@@ -107,6 +151,7 @@ function deepMerge<T>(base: T, override: unknown): T {
 export default function retypesetTheme(options: RetypesetOptions = {}): AstroIntegration {
   const themePublicDir = fileURLToPath(new URL('./public/', import.meta.url))
   let resolvedConfig: AstroConfig
+  let imageDimensionsResolver: ReturnType<typeof createImageDimensionsResolver> | null = null
 
   return {
     name: 'retypeset-odyssey',
@@ -373,7 +418,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
           })
         }
 
-        // --- 4. Compute optional image config ---
+        // --- 4. Compute optional image config & dimension resolver ---
         // Only set `image.domains` when the user provides a host.
         const { imageHostURL } = validated.preload ?? {}
         const imageConfig = imageHostURL
@@ -384,6 +429,26 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
               },
             }
           : {}
+
+        const imageDimensionsConfig = resolveImageDimensionsConfig({
+          option: options.imageDimensions,
+          projectRoot,
+        })
+        const consumerPublicDir = config.publicDir
+          ? fileURLToPath(config.publicDir)
+          : resolvePath(projectRoot, 'public')
+        imageDimensionsResolver = imageDimensionsConfig.enabled
+          ? createImageDimensionsResolver({
+              projectRoot,
+              publicDir: consumerPublicDir,
+              themePublicDir,
+              base,
+              cachePath: imageDimensionsConfig.cachePath,
+              remote: imageDimensionsConfig.remote,
+              timeoutMs: imageDimensionsConfig.timeoutMs,
+              concurrency: imageDimensionsConfig.concurrency,
+            })
+          : null
 
         // --- 5. Push everything onto the Astro config ---
         // Note: theme-internal `base` is `''` for `site.base: '/'` so string
@@ -487,7 +552,9 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
                 rehypeDemoteHeadings,
                 rehypeSlug,
                 [rehypeHeadingAnchor, { defaultLocale }],
-                rehypeImageProcessor,
+                imageDimensionsResolver
+                  ? [rehypeImageProcessor, { resolveDimensions: true, resolver: imageDimensionsResolver }]
+                  : rehypeImageProcessor,
                 rehypeExternalLinks,
                 [rehypeCodeCopyButton, { defaultLocale }],
                 rehypeScrollableRegions,
@@ -654,6 +721,7 @@ export const dynamicCollections = ${JSON.stringify(dynamicFolders)}
         }))
       },
       'astro:build:generated': async ({ dir }) => {
+        await imageDimensionsResolver?.flush()
         if (resolvePath(fileURLToPath(resolvedConfig.publicDir)) === resolvePath(themePublicDir))
           return
         // Add theme defaults before Pagefind runs at build:done.
