@@ -60,13 +60,15 @@ export default defineConfig({
     // The right-rail container. ONE fixed-positioned flex column on desktop
     // holding Header, Navbar, Button as flow children; Footer is fixed to the
     // same right/bottom column geometry after main in DOM. `bottom` stops at
-    // the fixed Footer's top edge (5rem bottom offset + 4.078125rem measured
-    // 3-paragraph footer height at 14rem width) so rail content can never
-    // overlap Footer on short viewports. `min-h-0` lets the flex children
-    // shrink; `overflow-y-auto` + `scrollbar-hidden` keeps the column
-    // scrollable on very short viewports without a visible scrollbar.
+    // the fixed Footer's top edge (5rem bottom offset + live `--footer-height`
+    // synced from `body > footer`, falling back to the default 4.078125rem
+    // 3-paragraph footer height when JS is disabled) so rail content can never
+    // overlap Footer on short viewports or under text spacing overrides.
+    // `min-h-0` lets the flex children shrink; `overflow-y-auto` + `scroll-pb-2`
+    // + `scrollbar-hidden` keeps the column scrollable without clipping focus
+    // outlines or showing a scrollbar.
     // NO lg: prefix here — apply via `lg:uno-desktop-rail` at the call site.
-    'uno-desktop-rail': 'fixed top-20 bottom-[calc(5rem+4.078125rem)] right-[max(5rem,calc(50vw-35rem))] w-14rem flex flex-col min-h-0 overflow-y-auto scrollbar-hidden',
+    'uno-desktop-rail': 'fixed top-20 bottom-[calc(5rem+var(--footer-height,4.078125rem))] right-[max(5rem,calc(50vw-35rem))] w-14rem flex flex-col min-h-0 overflow-y-auto scroll-pb-2 scrollbar-hidden',
     'uno-decorative-line': 'mb-4.5 h-0.25 w-10 bg-secondary/25 lg:(mb-6 w-11)',
     'uno-round-border': 'border border-secondary/5 rounded border-solid',
   },
