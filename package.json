@@ -89,6 +89,7 @@
     "test:gallery-wheel": "tsx --test tests/gallery-wheel.node.ts",
     "test:audit-fixes": "tsx --test tests/audit-fixes.node.ts",
     "test:feed-images": "tsx --test tests/feed-images.node.ts",
+    "test:variant-group": "tsx --test tests/unocss-variant-group.node.ts",
     "test:widget-gating": "tsx --test tests/widget-gating.node.ts"
   },
   "dependencies": {
