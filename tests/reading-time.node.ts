@@ -5,14 +5,13 @@ import { registerHooks } from 'node:module'
 import path from 'node:path'
 import process from 'node:process'
 import { test } from 'node:test'
-import { createMarkdownProcessor } from '@astrojs/markdown-remark'
+import { satteri } from '@astrojs/markdown-satteri'
 import MarkdownIt from 'markdown-it'
-import remarkDirective from 'remark-directive'
-import remarkMath from 'remark-math'
-import { remarkContainerDirectives } from '../src/plugins/remark-container-directives.mjs'
-import { remarkHasMath } from '../src/plugins/remark-has-math.mjs'
-import { remarkLeafDirectives } from '../src/plugins/remark-leaf-directives.mjs'
-import { estimateReadingTime, remarkReadingTime } from '../src/plugins/remark-reading-time.mjs'
+import { estimateReadingTime } from '../src/plugins/remark-reading-time.mjs'
+import { satteriContainerDirectives } from '../src/plugins/satteri-container-directives.mjs'
+import { satteriHasMath } from '../src/plugins/satteri-has-math.mjs'
+import { satteriLeafDirectives } from '../src/plugins/satteri-leaf-directives.mjs'
+import { satteriReadingTime } from '../src/plugins/satteri-reading-time.mjs'
 import { estimateReadingTimeFromMarkdown, markdownToPlainText } from '../src/utils/reading-time.ts'
 
 interface MockEntry {
@@ -203,17 +202,18 @@ test('estimateReadingTimeFromMarkdown accurately estimates mixed CJK and Latin M
   )
 })
 
-test('estimateReadingTimeFromMarkdown matches remarkReadingTime pipeline across CJK, Latin, and mixed Markdown', async () => {
-  const processor = await createMarkdownProcessor({
-    syntaxHighlight: false,
-    remarkPlugins: [
-      remarkDirective,
-      remarkMath,
-      remarkHasMath,
-      remarkContainerDirectives,
-      remarkLeafDirectives,
-      remarkReadingTime,
+test('estimateReadingTimeFromMarkdown matches satteriReadingTime pipeline across CJK, Latin, and mixed Markdown', async () => {
+  const factory = satteri({
+    features: { directive: true, math: true },
+    mdastPlugins: [
+      satteriHasMath(),
+      satteriContainerDirectives(),
+      satteriLeafDirectives(),
+      satteriReadingTime(),
     ],
+  })
+  const processor = await factory.createRenderer({
+    syntaxHighlight: false,
   })
 
   const samples = [

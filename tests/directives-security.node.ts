@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createMarkdownProcessor } from '@astrojs/markdown-remark'
+import { satteri } from '@astrojs/markdown-satteri'
 import { parse } from 'node-html-parser'
-import remarkDirective from 'remark-directive'
-import { remarkContainerDirectives } from '../src/plugins/remark-container-directives.mjs'
-import { remarkLeafDirectives } from '../src/plugins/remark-leaf-directives.mjs'
+import { satteriContainerDirectives } from '../src/plugins/satteri-container-directives.mjs'
+import { satteriLeafDirectives } from '../src/plugins/satteri-leaf-directives.mjs'
 
 async function renderMarkdown(markdown: string): Promise<string> {
-  const processor = await createMarkdownProcessor({
-    remarkPlugins: [
-      remarkDirective,
-      remarkContainerDirectives,
-      remarkLeafDirectives,
+  const processor = satteri({
+    features: { directive: true },
+    mdastPlugins: [
+      satteriContainerDirectives(),
+      satteriLeafDirectives(),
     ],
   })
-  const { code } = await processor.render(markdown)
+  const renderer = await processor.createRenderer({})
+  const { code } = await renderer.render(markdown)
   return code
 }
 

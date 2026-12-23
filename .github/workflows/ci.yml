@@ -96,6 +96,9 @@ jobs:
       - name: Test referenced-only feed image virtual module
         run: pnpm test:feed-images
 
+      - name: Test Satteri markdown processor integration and pipeline
+        run: pnpm test:markdown-processor
+
       - name: Test UnoCSS variant-group transformer sourcemap skipping
         run: pnpm test:variant-group
 
