@@ -81,11 +81,11 @@
 }
 
 /* Embedded Iframes */
-.heti :where(iframe) {
+.heti :where(iframe:not(.no-heti *):not(.no-heti)) {
   --at-apply: 'max-w-full';
 }
 @supports (aspect-ratio: attr(width number) / attr(height number)) {
-  .heti :where(iframe[width][height]:not([width*="%"]):not([height*="%"])) {
+  .heti :where(iframe[width][height]:not([width*="%"]):not([height*="%"]):not(.no-heti *):not(.no-heti)) {
     height: auto;
     aspect-ratio: attr(width number) / attr(height number);
   }

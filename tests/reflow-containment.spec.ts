@@ -43,6 +43,8 @@ const REFLOW_FIXTURE_HTML = `
     <p id="wide-math-paragraph">
       The mixture density expands inline as <span id="wide-math-host">${WIDE_INLINE_MATH}</span> within a standard prose paragraph.
     </p>
+    <p id="short-baseline-paragraph"><span class="baseline-probe" aria-hidden="true" style="display:inline-block;width:0;height:0;vertical-align:baseline"></span><span id="short-baseline-math-host">${SHORT_INLINE_MATH}</span></p>
+    <p id="tall-baseline-paragraph"><span class="baseline-probe" aria-hidden="true" style="display:inline-block;width:0;height:0;vertical-align:baseline"></span><span id="tall-baseline-math-host">${TALL_INLINE_MATH}</span></p>
     <div id="display-math-host">${DISPLAY_MATH}</div>
     <p>Raw fixed 560x315 iframe embed:</p>
     <iframe
@@ -100,8 +102,8 @@ async function mountReflowFixture(page: Page) {
     const html = await response.text()
     const withKatexCss = html.replace('</head>', `<style>${KATEX_CSS}</style></head>`)
     const injected = withKatexCss.replace(
-      /<div\s+class=(?:"heti"|heti)>/,
-      `<div class="heti">${REFLOW_FIXTURE_HTML}`,
+      /<div\s+class=(?:"heti"|heti)(?:\s[^>]*)?>/,
+      (match) => `${match}${REFLOW_FIXTURE_HTML}`,
     )
     await route.fulfill({ response, body: injected })
   })
@@ -165,6 +167,37 @@ test.describe('Responsive CSS containment for inline KaTeX and raw iframes (WCAG
         expect(inlineMetrics.scrollWidth, `${hostId} should not require horizontal scroll`).toBeLessThanOrEqual(inlineMetrics.clientWidth + 1)
         expect(inlineMetrics.scrollHeight, `${hostId} must not clip vertically`).toBeLessThanOrEqual(inlineMetrics.clientHeight + 2)
         expect(inlineMetrics.hasMathML, `${hostId} must preserve MathML`).toBe(true)
+      }
+
+      // Inline KaTeX must keep its math baseline aligned with surrounding text
+      const baselineMetrics = await page.evaluate(() => {
+        const results: Record<string, { textBaseline: number; mathBaseline: number; delta: number }> = {}
+        for (const key of ['short', 'tall']) {
+          const paragraph = document.querySelector(`#${key}-baseline-paragraph`)
+          const probe = paragraph?.querySelector('.baseline-probe')?.getBoundingClientRect()
+          const katexEl = paragraph?.querySelector('.katex')
+          const strut = katexEl?.querySelector('.katex-strut, .strut') as HTMLElement | null
+          if (!probe || !katexEl || !strut) {
+            throw new Error(`Missing baseline alignment fixture elements for ${key} inline math`)
+          }
+          const strutRect = strut.getBoundingClientRect()
+          const verticalAlign = getComputedStyle(strut).verticalAlign
+          const depth = verticalAlign.endsWith('px') ? -Number.parseFloat(verticalAlign) : 0
+          const mathBaseline = strutRect.bottom - depth
+          results[key] = {
+            textBaseline: probe.bottom,
+            mathBaseline,
+            delta: mathBaseline - probe.bottom,
+          }
+        }
+        return results
+      })
+      for (const key of ['short', 'tall']) {
+        const { textBaseline, mathBaseline, delta } = baselineMetrics[key]
+        expect(
+          Math.abs(delta),
+          `${key} inline math baseline (${mathBaseline.toFixed(2)}px) must stay aligned with sibling text baseline (${textBaseline.toFixed(2)}px); delta ${delta.toFixed(2)}px`,
+        ).toBeLessThanOrEqual(2)
       }
 
       // Block .katex-display must remain contained and horizontally scrollable

@@ -176,7 +176,9 @@ pre.mermaid svg {
   display: none;
 }
 :not(.katex-display) > .katex {
-  --at-apply: 'inline-block max-w-full overflow-x-auto overflow-y-hidden align-middle';
+  --at-apply: 'inline-block max-w-full overflow-x-auto overflow-y-hidden';
+  /* Overflow containers use their bottom margin edge as baseline; shift down to keep math on the text baseline. */
+  vertical-align: -0.3em;
   padding-block: 0.25em;
   margin-block: -0.25em;
   scrollbar-width: thin;
