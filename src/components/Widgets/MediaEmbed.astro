@@ -3,90 +3,6 @@ import liteYoutubeCSS from 'lite-youtube-embed/src/lite-yt-embed.css?url'
 import liteYoutubeOverrideCSS from '@/styles/lite-youtube.css?url'
 import { ensureStylesheet } from '@/utils/stylesheet'
 
-// Paper-aligned Mermaid theme variables for light and dark modes
-function getMermaidConfig(isDark: boolean) {
-  const fontFamily = 'STIX, EarlySummer, ui-serif, Georgia, Cambria, "Times New Roman", Times, serif'
-  if (isDark) {
-    return {
-      startOnLoad: false,
-      theme: 'base' as const,
-      themeVariables: {
-        darkMode: true,
-        fontFamily,
-        background: '#222124',
-        primaryColor: '#313034',
-        primaryTextColor: '#e6e5e8',
-        primaryBorderColor: '#66646c',
-        secondaryColor: '#2a292d',
-        secondaryTextColor: '#d0ced5',
-        secondaryBorderColor: '#55535b',
-        tertiaryColor: '#262529',
-        tertiaryTextColor: '#d0ced5',
-        lineColor: '#9e9ca4',
-        textColor: '#e6e5e8',
-        mainBkg: '#313034',
-        nodeBorder: '#66646c',
-        clusterBkg: '#28272b',
-        clusterBorder: '#525058',
-        edgeLabelBackground: '#222124',
-        labelBackground: '#222124',
-      },
-    }
-  }
-  return {
-    startOnLoad: false,
-    theme: 'base' as const,
-    themeVariables: {
-      darkMode: false,
-      fontFamily,
-      background: '#f4f3f5',
-      primaryColor: '#eae8ed',
-      primaryTextColor: '#353437',
-      primaryBorderColor: '#a6a4ac',
-      secondaryColor: '#efedf2',
-      secondaryTextColor: '#4c4b50',
-      secondaryBorderColor: '#bbb9c0',
-      tertiaryColor: '#f7f6f8',
-      tertiaryTextColor: '#4c4b50',
-      lineColor: '#6c6a72',
-      textColor: '#353437',
-      mainBkg: '#eae8ed',
-      nodeBorder: '#a6a4ac',
-      clusterBkg: '#efedf2',
-      clusterBorder: '#c2c0c7',
-      edgeLabelBackground: '#f4f3f5',
-      labelBackground: '#f4f3f5',
-    },
-  }
-}
-
-// Initialize Mermaid diagrams
-async function setupMermaidEmbeds() {
-  const mermaids = document.querySelectorAll('pre.mermaid')
-  if (mermaids.length === 0) {
-    return
-  }
-
-  // Store original code for re-rendering
-  mermaids.forEach((element) => {
-    const mermaid = element as HTMLElement
-    if (!mermaid.dataset.mermaidCode) {
-      mermaid.dataset.mermaidCode = mermaid.textContent?.trim() ?? ''
-    }
-  })
-
-  // Load and run Mermaid
-  try {
-    const { default: mermaid } = await import('mermaid')
-    const isDark = document.documentElement.classList.contains('dark')
-    mermaid.initialize(getMermaidConfig(isDark))
-    mermaid.run()
-  }
-  catch (error) {
-    console.error('[MediaEmbed] Failed to load Mermaid:', error)
-  }
-}
-
 // Load YouTube embed stylesheets and script
 async function setupYouTubeEmbeds() {
   const youtube = document.querySelectorAll('lite-youtube')
@@ -150,33 +66,7 @@ async function setupMediaEmbeds() {
   await Promise.allSettled([
     setupYouTubeEmbeds(),
     setupTweetEmbeds(),
-    setupMermaidEmbeds(),
   ])
-}
-
-// Re-render Mermaid diagrams on theme change
-function updateMermaidTheme() {
-  const mermaids = document.querySelectorAll('pre.mermaid[data-mermaid-code]')
-  if (mermaids.length === 0) {
-    return
-  }
-
-  const isDark = document.documentElement.classList.contains('dark')
-
-  import('mermaid').then(({ default: mermaid }) => {
-    mermaid.initialize(getMermaidConfig(isDark))
-
-    // Reset content safely using textContent and re-run Mermaid
-    mermaids.forEach((element) => {
-      const mermaid = element as HTMLElement
-      mermaid.textContent = mermaid.dataset.mermaidCode ?? ''
-      mermaid.removeAttribute('data-processed')
-    })
-
-    mermaid.run()
-  }).catch((error) => {
-    console.error('[MediaEmbed] Failed to update Mermaid theme:', error)
-  })
 }
 
 let galleryWheelController: AbortController | null = null
@@ -223,5 +113,4 @@ function setupGalleryWheel() {
 
 document.addEventListener('astro:page-load', setupMediaEmbeds)
 document.addEventListener('astro:before-swap', cleanupGalleryWheel)
-document.addEventListener('theme-changed', updateMermaidTheme)
 </script>
