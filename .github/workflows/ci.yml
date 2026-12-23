@@ -145,4 +145,4 @@ jobs:
         run: pnpm test:audit-fixes
 
       - name: Test Pagefind template scoping attributes
-        run: pnpm exec tsx --test tests/pagefind-scoping.node.ts
+        run: pnpm test:pagefind-scoping
