@@ -1,15 +1,129 @@
-import type { Preset } from 'unocss'
+import type { Preset, SourceCodeTransformer } from 'unocss'
 import {
   defineConfig,
+  parseVariantGroup,
   presetAttributify,
   presetWind3,
   transformerDirectives,
-  transformerVariantGroup,
 } from 'unocss'
 import presetTheme from 'unocss-preset-theme'
 import { themeConfig } from './src/config.ts'
 
 const { light, dark } = themeConfig.color
+
+const INLINE_SOURCEMAP_MARKER = 'sourceMappingURL=data:'
+
+/**
+ * Strip trailing or mask mid-file inline `sourceMappingURL=data:` comments so
+ * UnoCSS's `parseVariantGroup` regex never scans multi-KB base64 payloads,
+ * while preserving exact 1:1 character offsets with the original `MagicString`.
+ */
+export function maskInlineSourceMaps(code: string): string {
+  let cursor = code.indexOf(INLINE_SOURCEMAP_MARKER)
+  if (cursor === -1) {
+    return code
+  }
+
+  let chunks: string[] | undefined
+  let lastEnd = 0
+
+  while (cursor !== -1) {
+    let prefixStart = cursor
+    while (prefixStart > 0 && (code[prefixStart - 1] === ' ' || code[prefixStart - 1] === '\t')) {
+      prefixStart -= 1
+    }
+
+    const isLineComment = prefixStart >= 3 && code.startsWith('//#', prefixStart - 3)
+    const isBlockComment = !isLineComment && prefixStart >= 3 && code.startsWith('/*#', prefixStart - 3)
+
+    if (!isLineComment && !isBlockComment) {
+      cursor = code.indexOf(INLINE_SOURCEMAP_MARKER, cursor + INLINE_SOURCEMAP_MARKER.length)
+      continue
+    }
+
+    const commentStart = prefixStart - 3
+    let commentEnd = code.length
+    if (isLineComment) {
+      const nl = code.indexOf('\n', cursor + INLINE_SOURCEMAP_MARKER.length)
+      const cr = code.indexOf('\r', cursor + INLINE_SOURCEMAP_MARKER.length)
+      if (nl !== -1 && cr !== -1) {
+        commentEnd = Math.min(nl, cr)
+      }
+      else if (nl !== -1) {
+        commentEnd = nl
+      }
+      else if (cr !== -1) {
+        commentEnd = cr
+      }
+    }
+    else {
+      const closeIdx = code.indexOf('*/', cursor + INLINE_SOURCEMAP_MARKER.length)
+      if (closeIdx !== -1) {
+        commentEnd = closeIdx + 2
+      }
+    }
+
+    let trailingIdx = commentEnd
+    while (
+      trailingIdx < code.length
+      && (code[trailingIdx] === '\n'
+        || code[trailingIdx] === '\r'
+        || code[trailingIdx] === ' '
+        || code[trailingIdx] === '\t')
+    ) {
+      trailingIdx += 1
+    }
+
+    if (trailingIdx === code.length) {
+      if (!chunks) {
+        return code.slice(0, commentStart)
+      }
+      chunks.push(code.slice(lastEnd, commentStart))
+      return chunks.join('')
+    }
+
+    chunks ??= []
+    chunks.push(code.slice(lastEnd, commentStart))
+    chunks.push(' '.repeat(commentEnd - commentStart))
+    lastEnd = commentEnd
+    cursor = code.indexOf(INLINE_SOURCEMAP_MARKER, commentEnd)
+  }
+
+  if (!chunks) {
+    return code
+  }
+  chunks.push(code.slice(lastEnd))
+  return chunks.join('')
+}
+
+export function transformerVariantGroupSkipSourcemaps(
+  options: { separators?: (':' | '-')[] } = {},
+): SourceCodeTransformer {
+  return {
+    name: 'retypeset:transformer-variant-group-skip-sourcemaps',
+    enforce: 'pre',
+    transform(s) {
+      const scannable = maskInlineSourceMaps(s.toString())
+      const result = parseVariantGroup(scannable, options.separators)
+
+      if (result.groupsByOffset.size > 0) {
+        for (const [offset, group] of result.groupsByOffset) {
+          s.overwrite(
+            offset,
+            offset + group.length,
+            group.items.map(item => item.className).join(' '),
+          )
+        }
+      }
+
+      return {
+        get highlightAnnotations() {
+          return [...result.groupsByOffset.values()].flatMap(group => group.items)
+        },
+      }
+    },
+  }
+}
 
 export default defineConfig({
   presets: [
@@ -83,6 +197,6 @@ export default defineConfig({
   ],
   transformers: [
     transformerDirectives(),
-    transformerVariantGroup(),
+    transformerVariantGroupSkipSourcemaps(),
   ],
 })

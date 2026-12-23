@@ -61,14 +61,14 @@ const {
 } = getPageInfo(Astro.url.pathname)
 const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 const is404 = is404Page(Astro.url.pathname)
-const shouldPreloadCjkSubset = isCjkLocale(currentLang)
+const isCjkPage = isCjkLocale(currentLang)
 const toOgLocale = (lang: Language) => (langMap[lang]?.[0] ?? lang).replace('-', '_')
 const ogLocale = toOgLocale(currentLang)
 
 // Site Configuration
 const { title, subtitle, description, i18nTitle, author, favicon } = themeConfig.site
 const { mode: defaultMode, light: { background: lightMode }, dark: { background: darkMode } } = themeConfig.color
-const { katex: katexEnabled, reduceMotion } = themeConfig.global
+const { fontStyle, katex: katexEnabled, reduceMotion } = themeConfig.global
 const { verification = {}, twitterID = '', googleAnalyticsID = '', umamiAnalyticsID = '', cloudflareAnalyticsToken = '' } = themeConfig.seo ?? {}
 const { google = '', bing = '', yandex = '', baidu = '' } = verification
 const { customGoogleAnalyticsJS = '', customUmamiAnalyticsJS = '' } = themeConfig.preload ?? {}
@@ -270,14 +270,18 @@ const jsonLd = serializeJsonLd({
 <meta name="theme-color" content={metaTheme} />
 
 <!-- Preload -->
-{shouldPreloadCjkSubset && (
+{isCjkPage && (
   <link rel="preload" href={withBase('/fonts/EarlySummer-VF-Split/EarlySummer-VF-Subset.woff2', base)} as="font" type="font/woff2" crossorigin />
 )}
-<link rel="preload" href={withBase('/fonts/Snell-Black-SF.woff2', base)} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={withBase('/fonts/STIX-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={withBase('/fonts/STIX-Italic-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
-<link rel="stylesheet" href={cjkFontCSS} media="print" data-async-stylesheet />
-<noscript><link rel="stylesheet" href={cjkFontCSS} /></noscript>
+{fontStyle === 'serif' && (
+  <link rel="preload" href={withBase('/fonts/STIX-VF.woff2', base)} as="font" type="font/woff2" crossorigin />
+)}
+{isCjkPage && (
+  <>
+    <link rel="stylesheet" href={cjkFontCSS} media="print" data-async-stylesheet />
+    <noscript><link rel="stylesheet" href={cjkFontCSS} /></noscript>
+  </>
+)}
 {hasProse && (
   <>
     <link rel="stylesheet" href={markdownCSS} />
